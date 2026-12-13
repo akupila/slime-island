@@ -111,6 +111,26 @@ export const MAX = makeFriend({ body: '#4dabf7', light: '#d0ebff', dark: '#1c7ed
   g.fillRect(10, 3, 6, 1);
 });
 
+// Jelly, the Dancing Champion: a pink disco slime with a star (20 x 17)
+function makeJelly() {
+  const { c, g } = makeBlobBody(20, 17, { body: '#ff70c0', light: '#ffd1ec', dark: '#e0459c', outline: '#6b0f45' });
+  // Star on top
+  dots(g, '#ffd43b', [[13, 1], [12, 2], [13, 2], [14, 2], [13, 3], [11, 2], [15, 2]]);
+  // Big sparkly eyes
+  g.fillStyle = '#fff';
+  g.fillRect(5, 6, 3, 4);
+  g.fillRect(12, 6, 3, 4);
+  dots(g, '#000', [[6, 7], [6, 8], [13, 7], [13, 8]]);
+  dots(g, '#fff', [[6, 7], [13, 7]]);
+  dots(g, '#000', [[7, 8], [14, 8]]);
+  // Open happy mouth
+  g.fillStyle = '#6b0f45';
+  g.fillRect(8, 12, 4, 2);
+  dots(g, '#ff2e4d', [[9, 13], [10, 13]]);
+  return c;
+}
+export const JELLY = makeJelly();
+
 export const PLAYER = makePlayer();
 export const BIG_GOO = makeBigGoo();
 export const STONY = makeStony();

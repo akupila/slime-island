@@ -11,6 +11,7 @@ import { createSnowball } from './scenes/snowball.js';
 import { createLava } from './scenes/lava.js';
 import { createSurf } from './scenes/surf.js';
 import { createHoops } from './scenes/hoops.js';
+import { createDance, DANCE_TEMPO } from './scenes/dance.js';
 
 // Every challenge: which scene it uses and how fast the music plays
 const CHALLENGES = {
@@ -20,6 +21,7 @@ const CHALLENGES = {
   lava: { create: createLava, tempo: 180 },
   surf: { create: createSurf, tempo: 150 },
   hoops: { create: createHoops, tempo: 155 },
+  dance: { create: createDance, tempo: DANCE_TEMPO },
 };
 
 import { VIEW } from './pixel.js';

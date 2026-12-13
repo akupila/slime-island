@@ -1,5 +1,5 @@
 // All the islands! Each one has its own colors, decorations and characters.
-import { BIG_GOO, STONY, FROSTY, EMBER, COCO, MAX, MUSHROOM, PINE, PALM, ROCK } from './sprites.js';
+import { BIG_GOO, STONY, JELLY, FROSTY, EMBER, COCO, MAX, MUSHROOM, PINE, PALM, ROCK } from './sprites.js';
 import { pixelEllipse } from './pixel.js';
 
 export const MAP_W = 1024;
@@ -38,6 +38,12 @@ const slime = {
       lines: (medals) => medals.rocks
         ? ['Yo, champ. Back for more hopping?', "Let's see if you can do it again!"]
         : ["Name's STONY. I'm the Rock Jumping Champion.", 'Hop across the slime river from rock to rock. Brown cracked rocks sink, so keep moving!', 'Use the ARROWS to move and SPACE to jump. Beat my time!'],
+    },
+    {
+      name: 'JELLY', sprite: JELLY, x: SLIME_SPOTS[2].x + 34, y: SLIME_SPOTS[2].y - 2, challenge: 'dance',
+      lines: (medals) => medals.dance
+        ? ['Ready to boogie again? Let\'s go!']
+        : ["Hiii! I'm JELLY, the Dancing Champion!", 'Arrows float up the screen. Press the same arrow key when it touches the top!', 'Feel the beat! Ready?'],
     },
   ],
   decorate({ g, rand, freeSpot }) {
