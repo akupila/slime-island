@@ -10,6 +10,11 @@ import { createRace } from './scenes/race.js';
 import { createRocks } from './scenes/rocks.js';
 import { createSail } from './scenes/sail.js';
 import { createSki } from './scenes/ski.js';
+import { createSoccer } from './scenes/vs-soccer.js';
+import { createPaint } from './scenes/vs-paint.js';
+import { createSumo } from './scenes/vs-sumo.js';
+import { createCoins } from './scenes/vs-coins.js';
+import { createSled } from './scenes/vs-sled.js';
 import { createSnowball } from './scenes/snowball.js';
 import { createLava } from './scenes/lava.js';
 import { createSurf } from './scenes/surf.js';
@@ -35,6 +40,18 @@ const CHALLENGES = {
   hoops: { create: createHoops, tempo: 155 },
   ski: { create: createSki, tempo: 170 },
   dance: { create: createDance, tempo: DANCE_TEMPO },
+};
+
+// 2-PLAYER games (Player 1 = W A S D, Player 2 = arrow keys). Just for fun: no medals.
+const VS_GAMES = {
+  soccer: { name: 'SLIME SOCCER', create: createSoccer, tempo: 160 },
+  paint: { name: 'PAINT BATTLE', create: createPaint, tempo: 170 },
+  sumo: { name: 'SLIME SUMO', create: createSumo, tempo: 150 },
+  coins: { name: 'COIN GRAB', create: createCoins, tempo: 170 },
+  sled: { name: '2-PLAYER SLED', create: createSled, tempo: 175 },
+  race: { name: 'RUNNING RACE', create: (g, done) => createRace(g, done, true), tempo: 170 },
+  snow: { name: 'SNOWBALL FIGHT', create: (g, done) => createSnowball(g, done, true), tempo: 150 },
+  lava: { name: 'LAVA DODGE', create: (g, done) => createLava(g, done, true), tempo: 160 },
 };
 
 import { VIEW } from './pixel.js';
@@ -152,12 +169,13 @@ const game = {
   // A 2-player game! No medals or points, just for fun. Then back where you were.
   startVersus(id) {
     const back = this.scene;
-    const challenge = CHALLENGES[id];
-    this.scene = challenge.create(this, () => {
+    const vs = VS_GAMES[id];
+    if (!vs) return;
+    this.scene = vs.create(this, () => {
       this.scene = back;
       setTempo(ISLANDS[this.current].tempo);
-    }, true);
-    setTempo(challenge.tempo);
+    });
+    setTempo(vs.tempo);
   },
 
   // The ROBO SHOWDOWN against Boltz
@@ -233,7 +251,7 @@ if (params.get('island') && ISLANDS[params.get('island')]) {
   game.scene = getIsland(game.current);
 }
 if (params.get('play')) game.startChallenge(params.get('play'));
-if (params.get('vs')) game.startVersus(params.get('vs')); // ?vs=race|snow|lava
+if (params.get('vs')) game.startVersus(params.get('vs')); // ?vs=race|soccer|paint|... (see VS_GAMES)
 if (params.get('go')) game.enter(params.get('go'));
 if (params.get('boss')) game.startBoss(); // ?boss=1
 if (params.get('menu')) openMenu(); // ?menu=1 opens the menu
@@ -273,9 +291,7 @@ function openMenu(index = 0) {
         return;
       }
       game.menu = createMenu('2 PLAYERS', [
-        { label: 'RUNNING RACE', value: 'race' },
-        { label: 'SNOWBALL FIGHT', value: 'snow' },
-        { label: 'LAVA DODGE', value: 'lava' },
+        ...Object.entries(VS_GAMES).map(([id, g]) => ({ label: g.name, value: id })),
         { label: 'GO BACK', value: 'back' },
       ], (pick) => {
         game.menu = null;

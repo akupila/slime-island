@@ -32,7 +32,7 @@ A browser game made by a kid (about 9–11 years old) using Claude Code. His dad
 - If he wants to undo something ("go back to before X"), find the right change with `jj log` and restore it (e.g. `jj new <change>` or `jj restore --from <change>`), then tell him in simple words what happened.
 
 ## Testing shortcuts
-- URL params (see bottom of `src/main.js`): `?play=race|rocks|dance|snow|lava|surf|hoops|ski` starts a challenge, `?vs=race|snow|lava` starts a 2-player game,
+- URL params (see bottom of `src/main.js`): `?play=race|rocks|dance|snow|lava|surf|hoops|ski` starts a challenge, `?vs=soccer|paint|sumo|coins|sled|race|snow|lava` starts a 2-player game,
   `?island=snowy|volcano|tropical|city|mountain` starts on an island, `?go=dojo|club:grape|hats|cave:slime` goes inside,
   `?at=...` stands outside that door, `?team=grape` skips the team picker, `?story=N`, `?boss=1`, `?ending=1` for the story, `?menu=1` opens the pause menu. Saved progress lives in localStorage.
 - Headless screenshot to check a screen (the Chrome extension may not be connected):
