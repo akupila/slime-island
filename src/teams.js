@@ -47,6 +47,7 @@ const QUESTS = [
   { text: 'Play LAVA DODGE on VOLCANO ISLAND.', event: 'play:lava' },
   { text: 'Play SURFING on TROPICAL ISLAND.', event: 'play:surf' },
   { text: 'Play BASKETBALL in BLOB CITY.', event: 'play:hoops' },
+  { text: 'Play SKIING on MOUNTAIN ISLAND.', event: 'play:ski' },
   { text: 'Sail to VOLCANO ISLAND.', event: 'visit:volcano' },
   { text: 'Sail to SNOWY ISLAND.', event: 'visit:snowy' },
   { text: 'Sail to TROPICAL ISLAND.', event: 'visit:tropical' },

@@ -306,6 +306,22 @@ export const MEMBERS = {
   lemon: makeFriend({ body: '#ffe066', light: '#fffbe6', dark: '#fab005', outline: '#7a5200' }, () => {}),
 };
 
+// --- Blizz, the Skiing Champion: an icy blob with ski goggles (16 x 14) ---
+export const BLIZZ = makeFriend({ body: '#a5d8ff', light: '#e7f5ff', dark: '#74c0fc', outline: '#1c3d5a' }, (g) => {
+  g.fillStyle = '#1c3d5a';
+  g.fillRect(2, 4, 12, 5);
+  g.fillStyle = '#ff922b';
+  g.fillRect(3, 5, 4, 3);
+  g.fillRect(9, 5, 4, 3);
+  dots(g, '#ffe8cc', [[4, 5], [10, 5]]);
+});
+
+// --- Player 2: a pink blob (for 2-player games) ---
+export const PLAYER2 = makeFriend({ body: '#ff70c0', light: '#ffd1ec', dark: '#e0459c', outline: '#6b0f45' }, (g) => {
+  dots(g, '#000', [[5, 6], [5, 7], [11, 6], [11, 7]]);
+  dots(g, '#fff', [[4, 6], [4, 7], [10, 6], [10, 7]]);
+});
+
 // --- People who lost something (see helpers.js) ---
 export const PAGE = makeFriend({ body: '#c08552', light: '#e6c3a0', dark: '#9a6438', outline: '#4a2a10' }, (g) => {
   // Round glasses

@@ -21,3 +21,7 @@ export const input = {
   held: (code) => down.has(code),
   endFrame: () => pressedThisFrame.clear(),
 };
+
+// Keys for 2-player games: Player 1 uses W A S D, Player 2 uses the arrow keys
+export const P1 = { left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS' };
+export const P2 = { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown' };

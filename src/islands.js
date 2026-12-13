@@ -1,5 +1,5 @@
 // All the islands! Each one has its own colors, decorations and characters.
-import { BOLTZ, BIG_GOO, STONY, JELLY, FROSTY, EMBER, COCO, MAX, MUSHROOM, PINE, PALM, ROCK } from './sprites.js';
+import { BLIZZ, BOLTZ, BIG_GOO, STONY, JELLY, FROSTY, EMBER, COCO, MAX, MUSHROOM, PINE, PALM, ROCK } from './sprites.js';
 import { pixelEllipse } from './pixel.js';
 import { boltzTalk } from './story.js';
 import { drawScoreboard, BOARD_W, BOARD_H } from './scoreboard.js';
@@ -459,6 +459,15 @@ const mountain = {
   water: ['#2f6f8f', '#4f8faf'],
   tempo: 140,
   caveGlow: '#e599f7',
+  spots: [{ id: 'ski', name: 'SKIING', color: '#74c0fc', x: CX - 40, y: CY + 40 }],
+  people: [
+    {
+      name: 'BLIZZ', sprite: BLIZZ, x: CX - 6, y: CY + 38, challenge: 'ski',
+      lines: (medals) => medals.ski
+        ? ['The snow is perfect today. Race me down again?']
+        : ["Yo! I'm BLIZZ, the Skiing Champion!", 'Ski down the mountain and go between the red and blue flags.', 'LEFT/RIGHT to steer, DOWN to go faster. Missed flags add 3 seconds!'],
+    },
+  ],
   keepClear: [...PEAKS.map((p) => ({ x: p.x, y: p.base - p.h / 3, r: p.w / 2 + 10 })), { x: LAKE.x, y: LAKE.y, r: LAKE.rx + 12 }],
   decorate({ g, rand, freeSpot, addSolid }) {
     // Big mountains with snowy tops

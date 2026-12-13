@@ -13,6 +13,7 @@ export const SPORTS = [
   { id: 'lava', short: 'LAVA', name: 'LAVA DODGE' },
   { id: 'surf', short: 'SURF', name: 'SURFING' },
   { id: 'hoops', short: 'HOOPS', name: 'BASKETBALL' },
+  { id: 'ski', short: 'SKI', name: 'SKIING' },
 ];
 
 const FLOOR_TOP = 120;
@@ -37,7 +38,7 @@ export function createDojo(game, onLeave) {
       for (const s of fresh) lines.push(`For winning ${s.name}, I award you the ${s.short} TROPHY!`);
       const total = count + fresh.length;
       lines.push(total === SPORTS.length
-        ? 'ALL 7 TROPHIES! You are the GRAND CHAMPION of all the islands! I am so proud of you!'
+        ? `ALL ${SPORTS.length} TROPHIES! You are the GRAND CHAMPION of all the islands! I am so proud of you!`
         : `You have ${total} of ${SPORTS.length} trophies. Keep training, young blob!`);
       dialog = createDialog('SENSEI', lines, () => {
         for (const s of fresh) {

@@ -9,6 +9,7 @@ import { createIsland } from './scenes/island.js';
 import { createRace } from './scenes/race.js';
 import { createRocks } from './scenes/rocks.js';
 import { createSail } from './scenes/sail.js';
+import { createSki } from './scenes/ski.js';
 import { createSnowball } from './scenes/snowball.js';
 import { createLava } from './scenes/lava.js';
 import { createSurf } from './scenes/surf.js';
@@ -32,6 +33,7 @@ const CHALLENGES = {
   lava: { create: createLava, tempo: 180 },
   surf: { create: createSurf, tempo: 150 },
   hoops: { create: createHoops, tempo: 155 },
+  ski: { create: createSki, tempo: 170 },
   dance: { create: createDance, tempo: DANCE_TEMPO },
 };
 
@@ -62,7 +64,7 @@ function getIsland(id) {
 const saved = JSON.parse(localStorage.getItem('progress') || '{}');
 
 const game = {
-  medals: { race: false, rocks: false, dance: false, snow: false, lava: false, surf: false, hoops: false, ...JSON.parse(localStorage.getItem('medals') || '{}') },
+  medals: { race: false, rocks: false, dance: false, snow: false, lava: false, surf: false, hoops: false, ski: false, ...JSON.parse(localStorage.getItem('medals') || '{}') },
   trophies: JSON.parse(localStorage.getItem('trophies') || '{}'), // from Sensei in the dojo
   team: saved.team || null, // grape, lime, berry or lemon
   teamPoints: saved.teamPoints || 0,
