@@ -199,7 +199,7 @@ export function createIsland(game, island) {
       drawText(ctx, island.name, 6, 6, { color: island.hudColor });
       const count = Object.values(game.medals).filter(Boolean).length;
       ctx.drawImage(MEDAL, VIEW.width - 52, 5);
-      drawText(ctx, `${count}/3`, VIEW.width - 42, 6);
+      drawText(ctx, `${count}/${Object.keys(game.medals).length}`, VIEW.width - 42, 6);
       drawText(ctx, 'M: MUSIC', VIEW.width - 70, VIEW.height - 12, { color: '#ccc' });
 
       if (menu && !menu.done) {

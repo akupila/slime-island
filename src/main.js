@@ -32,13 +32,17 @@ function getIsland(id) {
 }
 
 const game = {
-  medals: { race: false, rocks: false, dance: false },
+  // Medals are saved in the browser, so you keep them when the page reloads
+  medals: { race: false, rocks: false, dance: false, ...JSON.parse(localStorage.getItem('medals') || '{}') },
   current: 'slime',
   scene: null,
 
   startChallenge(id) {
     const done = (won) => {
-      if (won) this.medals[id] = true;
+      if (won) {
+        this.medals[id] = true;
+        localStorage.setItem('medals', JSON.stringify(this.medals));
+      }
       this.scene = getIsland(this.current);
       this.scene.returnFromChallenge();
       setTempo(ISLANDS[this.current].tempo);
