@@ -1,7 +1,7 @@
 // This is where the game starts!
 import '@fontsource/press-start-2p';
 import { input } from './input.js';
-import { startMusic, toggleMusic, playSong, setMenuMusic, isMuted } from './music.js';
+import { startMusic, toggleMusic, playSong, setMenuMusic, pauseMusic, isMuted } from './music.js';
 import { DIFFICULTIES } from './difficulty.js';
 import { createMenu, updateMenu, drawMenu } from './dialog.js';
 import { ISLANDS } from './islands.js';
@@ -275,6 +275,7 @@ function openMenu(index = 0) {
   const level = DIFFICULTIES[game.difficulty].name;
   game.menu = createMenu('MENU', [
     { label: 'KEEP PLAYING', value: 'resume' },
+    { label: 'PAUSE', value: 'pause' },
     { label: '2 PLAYERS', value: 'versus' },
     { label: `MUSIC: ${isMuted() ? 'OFF' : 'ON'}`, value: 'music' },
     { label: `LEVEL: ${level}`, value: 'difficulty' },
@@ -285,18 +286,22 @@ function openMenu(index = 0) {
     game.menu = null;
     if (choice === 'music') {
       toggleMusic();
-      openMenu(2);
+      openMenu(3);
     } else if (choice === 'difficulty') {
       const ids = Object.keys(DIFFICULTIES);
       game.difficulty = ids[(ids.indexOf(game.difficulty) + 1) % ids.length];
       game.save();
-      openMenu(3);
+      openMenu(4);
     } else if (choice === 'story') {
       game.storyOn = !game.storyOn;
       game.save();
       // Turning the story on for the first time? Play the intro!
       if (game.storyOn && game.story === 0) game.startStory();
-      else openMenu(4);
+      else openMenu(5);
+    } else if (choice === 'pause') {
+      // Freeze everything until a key is pressed
+      game.paused = true;
+      pauseMusic(true);
     } else if (choice === 'versus') {
       // Only from an island (not in the middle of another game)
       if (!game.scene.island) {
@@ -308,7 +313,7 @@ function openMenu(index = 0) {
         { label: 'GO BACK', value: 'back' },
       ], (pick) => {
         game.menu = null;
-        if (pick === 'back') openMenu(1);
+        if (pick === 'back') openMenu(2);
         else game.startVersus(pick);
       });
     } else if (choice === 'fun') {
@@ -316,7 +321,7 @@ function openMenu(index = 0) {
       if (!game.funMode && !game.unicorn) game.riding = false; // the herd unicorn stays in FUN MODE
       game.toast(game.funMode ? 'FUN MODE! FLY, RIDE UNICORNS, PARTY!' : 'FUN MODE OFF');
       game.save();
-      openMenu(5);
+      openMenu(6);
     } else if (choice === 'reset') {
       game.menu = createMenu('RESET ALL?', [
         { label: 'NO, GO BACK', value: 'no' },
@@ -328,7 +333,7 @@ function openMenu(index = 0) {
           for (const key of ['medals', 'trophies', 'progress']) localStorage.removeItem(key);
           location.href = location.pathname;
         } else {
-          openMenu(6);
+          openMenu(7);
         }
       });
     }
@@ -342,6 +347,11 @@ canvas.addEventListener('pointerdown', (e) => {
   const x = ((e.clientX - r.left) / r.width) * VIEW.width;
   const y = ((e.clientY - r.top) / r.height) * VIEW.height;
   startMusic();
+  if (game.paused) {
+    game.paused = false;
+    pauseMusic(false);
+    return;
+  }
   if (game.menu) {
     // Same box as drawMenu in dialog.js
     const n = game.menu.options.length;
@@ -355,12 +365,21 @@ canvas.addEventListener('pointerdown', (e) => {
     }
   } else if (game.scene.island && Math.abs(x - VIEW.width / 2) < 24 && y < 18) {
     openMenu();
+  } else if (!game.scene.island && game.team && Math.abs(x - VIEW.width / 2) < 10 && y > VIEW.height - 19) {
+    openMenu(); // the II button in sports
   }
 });
 
 // Music starts on the first key press (browsers need that). M turns it on/off.
 window.addEventListener('keydown', (e) => {
   startMusic();
+  if (game.paused) {
+    // Any key ends the pause
+    game.paused = false;
+    pauseMusic(false);
+    return;
+  }
+  if (e.code === 'Escape' && !game.menu) openMenu(); // Esc also opens the menu
   if (e.code === 'KeyM') toggleMusic();
   if (e.code === 'KeyP' && !game.menu) openMenu();
   else if (e.code === 'KeyP' && game.menu) game.menu = null;
@@ -379,6 +398,17 @@ function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   setMenuMusic(!!game.menu); // calm menu song while the menu is open
+  if (game.paused) {
+    // PAUSED: everything stands still
+    game.scene.draw(ctx);
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+    drawText(ctx, 'PAUSED', VIEW.width / 2, 96, { align: 'center', size: 16, color: '#ffec27' });
+    if (Math.floor(now / 500) % 2 === 0) drawText(ctx, 'PRESS ANY KEY TO PLAY', VIEW.width / 2, 126, { align: 'center' });
+    input.endFrame();
+    requestAnimationFrame(loop);
+    return;
+  }
   if (game.menu) {
     // Paused: the game stands still while the menu is open
     updateMenu(game.menu, dt);
@@ -389,6 +419,16 @@ function loop(now) {
   } else {
     game.scene.update(dt);
     game.scene.draw(ctx);
+    // A little pause button (II) in sports and games, to open the menu
+    if (!game.scene.island && game.team) {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(Math.round(VIEW.width / 2 - 8), VIEW.height - 17, 16, 14);
+      ctx.fillStyle = '#1d2b53';
+      ctx.fillRect(Math.round(VIEW.width / 2 - 7), VIEW.height - 16, 14, 12);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(Math.round(VIEW.width / 2 - 3), VIEW.height - 14, 2, 8);
+      ctx.fillRect(Math.round(VIEW.width / 2 + 1), VIEW.height - 14, 2, 8);
+    }
   }
 
   // Count play time (and save it now and then)

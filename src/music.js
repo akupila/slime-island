@@ -264,3 +264,10 @@ export function playSound(name) {
   if (!ac || !SOUNDS[name]) return; // no sound until the first key press
   SOUNDS[name]();
 }
+
+// PAUSE: stop all sound, then carry on later
+export function pauseMusic(on) {
+  if (!ac) return;
+  if (on && ac.state === 'running') ac.suspend();
+  else if (!on && ac.state === 'suspended') ac.resume();
+}
