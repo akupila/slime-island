@@ -1,5 +1,6 @@
 // An island you can walk around on: talk to characters, start challenges, and cross bridges to other islands.
 import { input } from '../input.js';
+import { playSound } from '../music.js';
 import { PLAYER, MEDAL, GEM, ITEMS, UNICORN, PINE, BUNNY, BUNNY_BROWN, DOG, DOG_SPOTTY, KITTEN, KITTEN_GREY, PIGEON, drawCharacter } from '../sprites.js';
 import { TEAMS, captainTalk } from '../teams.js';
 import { HELPERS, helperTalk } from '../helpers.js';
@@ -14,6 +15,8 @@ const FUN_SPEED = 190; // FUN MODE: super speed!
 const FUN_UNICORN_SPEED = 270;
 const JUMP = 170; // how hard the unicorn jumps
 const GRAVITY = 520;
+const GIANT_TIME = 15; // seconds you stay GIANT after eating cake
+const ANIMAL_SOUNDS = { bunny: 'boing', dog: 'woof', kitten: 'meow', pigeon: 'coo', unicorn: 'neigh' };
 const RAINBOW = ['#ff6b6b', '#ffa94d', '#ffe066', '#69db7c', '#4dabf7', '#b197fc'];
 const BRIDGE = 12; // half the bridge width
 
@@ -50,6 +53,7 @@ export function createIsland(game, island) {
   });
   const onBridge = (x, y) => bridges.some((b) => x > b.x1 + 3 && x < b.x2 - 3 && y > b.y1 + 4 && y < b.y2);
   const secret = island.secret; // the unicorn grove
+  let cake = null; // FUN MODE: a giant cake (placed when the map is drawn)
   const spots = island.spots || [];
   const doors = [...(island.doors || [])]; // buildings (and caves) you can walk into
   const people = [...(island.people || [])];
@@ -127,6 +131,11 @@ export function createIsland(game, island) {
       }
     }
 
+    // A spot for the giant FUN MODE cake
+    const cakeSpot = freeSpot(60, (x, y) => [[0, 0], [-30, -10], [30, -10], [0, 20]].every(([ox, oy]) => !solids.some((s) => s(x + ox, y + oy))));
+    cake = { x: Math.round(cakeSpot.x), y: Math.round(cakeSpot.y) };
+    keepClear.push({ x: cake.x, y: cake.y - 20, r: 50 });
+
     // Hide the lost things somewhere you can walk to
     for (const item of items) {
       const spot = freeSpot(40, (x, y) => [[0, 0], [10, 0], [-10, 0], [0, 10], [0, -10]].every(([ox, oy]) => !solids.some((s) => s(x + ox, y + oy))));
@@ -186,6 +195,7 @@ export function createIsland(game, island) {
 
   // --- FUN MODE animals: a herd of unicorns and lots of bunnies, wandering around ---
   let herd = null, bunnies = null, confetti = null;
+  let sayCooldown = 0;
   function makeAnimals() {
     const r = seededRandom(island.id.length * 77);
     const landSpot = () => {
@@ -235,6 +245,7 @@ export function createIsland(game, island) {
     const spot = spots.find((s) => Math.hypot((s.x - blob.x) / 24, (s.y - blob.y) / 11) < 1);
     if (spot) return { label: `SPACE: ${spot.name}`, spot };
     if (secret && !game.unicorn && Math.hypot(secret.x - blob.x, secret.y - blob.y) < 26) return { label: 'SPACE: PET THE UNICORN', unicorn: true };
+    if (game.funMode && cake && Math.hypot((cake.x - blob.x) / 40, (cake.y + 6 - blob.y) / 20) < 1) return { label: 'SPACE: EAT CAKE!', cake: true };
     if (game.funMode && herd && !game.riding) {
       const u = herd.find((h) => Math.hypot(h.x - blob.x, h.y - blob.y) < 20);
       if (u) return { label: 'SPACE: RIDE UNICORN', herd: u };
@@ -266,6 +277,14 @@ export function createIsland(game, island) {
         game.toast('YOU CAN RIDE SPARKLE! PRESS U');
         game.save();
       });
+      return;
+    }
+    if (thing.cake) {
+      // NOM NOM! Eating the cake makes you GIANT
+      playSound('nom');
+      setTimeout(() => playSound('grow'), 450);
+      blob.giant = GIANT_TIME;
+      game.toast('NOM NOM! YOU ARE GIANT!');
       return;
     }
     if (thing.herd) {
@@ -303,6 +322,13 @@ export function createIsland(game, island) {
       leaving = false;
       dialog = null;
       menu = null;
+    },
+
+    // For testing: stand next to the cake (and eat it if giant = true)
+    goToCake(giant) {
+      blob.x = cake.x;
+      blob.y = cake.y + 14;
+      if (giant) blob.giant = GIANT_TIME;
     },
 
     // For testing: stand next to the unicorn grove
@@ -386,10 +412,28 @@ export function createIsland(game, island) {
         game.save();
       }
 
+      // Shrink back after being GIANT
+      if (blob.giant > 0) {
+        blob.giant -= dt;
+        if (blob.giant <= 0) playSound('shrink');
+      }
+
       // FUN MODE animals
       if (fun) {
         if (!herd) makeAnimals();
         for (const u of herd) wander(u, 30, dt);
+        // Animals make a funny sound when you come close (once, until you walk away again)
+        sayCooldown -= dt;
+        for (const a of [...herd.map((u) => Object.assign(u, { kind: 'unicorn' })), ...bunnies]) {
+          const d = Math.hypot(a.x - blob.x, a.y - blob.y);
+          if (d < 28 && !a.said && sayCooldown <= 0) {
+            a.said = true;
+            a.honk = 0.6; // show a little speech bubble
+            sayCooldown = 0.3;
+            playSound(ANIMAL_SOUNDS[a.kind]);
+          } else if (d > 60) a.said = false;
+          if (a.honk > 0) a.honk -= dt;
+        }
         for (const b of bunnies) {
           const d = Math.hypot(b.x - blob.x, b.y - blob.y) || 1;
           if (b.kind === 'bunny') {
@@ -461,7 +505,7 @@ export function createIsland(game, island) {
 
       const thing = nearbyThing();
       if (input.justPressed('Space')) {
-        if (thing && (thing.door || thing.person || thing.spot || thing.unicorn || thing.herd)) interact(thing);
+        if (thing && (thing.door || thing.person || thing.spot || thing.unicorn || thing.herd || thing.cake)) interact(thing);
         else if (game.riding && blob.z === 0) blob.vz = JUMP; // JUMP!
       }
     },
@@ -509,6 +553,14 @@ export function createIsland(game, island) {
         {
           y: blob.y,
           draw: () => {
+            // GIANT? Draw everything twice as big (blinks when it's about to end)
+            const giant = blob.giant > 0 && !(blob.giant < 3 && Math.floor(time * 8) % 2);
+            if (giant) {
+              ctx.save();
+              ctx.translate(Math.round(blob.x), Math.round(blob.y));
+              ctx.scale(2, 2);
+              ctx.translate(-Math.round(blob.x), -Math.round(blob.y));
+            }
             const b = blob.moving ? Math.abs(Math.sin(blob.anim)) : (Math.sin(time * 3) + 1) / 8;
             // How high up are you? (jumping, or flying in FUN MODE)
             const fly = game.funMode ? 8 + Math.round(Math.sin(time * 3) * 2) : 0;
@@ -529,10 +581,16 @@ export function createIsland(game, island) {
             } else {
               drawCharacter(ctx, PLAYER, blob.x, blob.y, { flip: blob.facing < 0, bounce: b, hop: (blob.moving ? b * 3 : 0) + up });
             }
+            if (giant) ctx.restore();
           },
         },
       ];
+      if (game.funMode && cake) drawList.push({ y: cake.y, draw: () => drawCake(ctx, cake.x, cake.y, time) });
+      // "WOOF!" "MEOW!" bubbles
+      const WORDS = { bunny: 'BOING!', dog: 'WOOF!', kitten: 'MEOW!', pigeon: 'COO!', unicorn: 'NEIGH!' };
+      const bubbles = [];
       if (game.funMode && herd) {
+        for (const a of [...herd, ...bunnies]) if (a.honk > 0) bubbles.push(a);
         for (const u of herd) drawList.push({ y: u.y, draw: () => {
           drawShadow(ctx, u.x, u.y, 18);
           drawSprite(ctx, UNICORN, u.x, u.y - (u.dx || u.dy ? Math.round(Math.abs(Math.sin(u.t * 8))) : 0), { flip: u.facing < 0 });
@@ -568,6 +626,7 @@ export function createIsland(game, island) {
         } });
       }
       drawList.sort((a, b) => a.y - b.y).forEach((d) => d.draw());
+      for (const a of bubbles) drawText(ctx, WORDS[a.kind], a.x, a.y - 30 - (0.6 - a.honk) * 15 - Math.round(a.z || 0), { align: 'center', color: '#ffec27' });
 
       if (island.animate) island.animate(ctx, time, VIEW);
       for (const s of spots) drawText(ctx, s.name, s.x, s.y - 34, { align: 'center', color: '#ffec27' });
@@ -633,4 +692,43 @@ function drawCave(g, x, y, [, ground, light]) {
   g.fillStyle = '#0b0b10';
   g.fillRect(x - 4, y - 6, 8, 6);
   g.fillRect(x - 3, y - 7, 6, 1);
+}
+
+// A GIANT birthday cake (FUN MODE). (x, y) = bottom-middle
+function drawCake(ctx, x, y, time) {
+  x = Math.round(x);
+  y = Math.round(y);
+  pixelEllipse(ctx, x, y, 44, 8, 'rgba(0,0,0,0.25)');
+  pixelEllipse(ctx, x, y - 2, 42, 7, '#dee2e6'); // plate
+  const tiers = [
+    { w: 36, h: 16, cake: '#f4c27a', icing: '#ff8fb8' },
+    { w: 26, h: 14, cake: '#8b5a3c', icing: '#fff0f6' },
+    { w: 16, h: 12, cake: '#f4c27a', icing: '#b197fc' },
+  ];
+  let top = y - 4;
+  tiers.forEach((t, i) => {
+    top -= t.h;
+    ctx.fillStyle = '#3b2f3f';
+    ctx.fillRect(x - t.w - 1, top - 1, t.w * 2 + 2, t.h + 2);
+    ctx.fillStyle = t.cake;
+    ctx.fillRect(x - t.w, top, t.w * 2, t.h);
+    ctx.fillStyle = t.icing;
+    ctx.fillRect(x - t.w, top, t.w * 2, 4);
+    // Drippy icing and sprinkles
+    for (let dx = -t.w; dx < t.w; dx += 5) ctx.fillRect(x + dx, top + 4, 3, 2 + ((dx + i * 3) % 3 === 0 ? 2 : 0));
+    for (let dx = -t.w + 3; dx < t.w - 2; dx += 7) {
+      ctx.fillStyle = RAINBOW[(dx + 40 + i) % 6];
+      ctx.fillRect(x + dx, top + 8 + (dx % 2), 2, 1);
+    }
+  });
+  // Candles with flickering flames
+  for (const cx of [-10, -4, 2, 8]) {
+    ctx.fillStyle = RAINBOW[(cx + 20) % 6];
+    ctx.fillRect(x + cx, top - 8, 2, 8);
+    ctx.fillStyle = Math.floor(time * 10 + cx) % 2 ? '#ffd43b' : '#ff922b';
+    ctx.fillRect(x + cx, top - 11, 2, 3);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(x + cx, top - 10, 1, 1);
+  }
+  drawText(ctx, 'CAKE!', x, top - 26, { align: 'center', color: RAINBOW[Math.floor(time * 6) % 6] });
 }

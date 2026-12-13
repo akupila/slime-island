@@ -221,3 +221,46 @@ export function setMenuMusic(on) {
     step = savedStep;
   }
 }
+
+// ---------- Sound effects (funny animal noises!) ----------
+// One "swoop" sound: the pitch slides from f1 to f2. wobble = how much it wiggles.
+function swoop(type, f1, f2, start, length, volume, wobble = 0) {
+  const t = ac.currentTime + start;
+  const osc = ac.createOscillator();
+  const gain = ac.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(f1, t);
+  osc.frequency.exponentialRampToValueAtTime(f2, t + length);
+  if (wobble) {
+    const lfo = ac.createOscillator();
+    const depth = ac.createGain();
+    lfo.frequency.value = 18;
+    depth.gain.value = wobble;
+    lfo.connect(depth).connect(osc.frequency);
+    lfo.start(t);
+    lfo.stop(t + length);
+  }
+  gain.gain.setValueAtTime(0.001, t);
+  gain.gain.exponentialRampToValueAtTime(volume, t + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + length);
+  osc.connect(gain).connect(master);
+  osc.start(t);
+  osc.stop(t + length);
+}
+
+const SOUNDS = {
+  woof: () => { swoop('square', 320, 110, 0, 0.13, 0.5); swoop('square', 300, 100, 0.2, 0.13, 0.5); },
+  meow: () => { swoop('sine', 450, 950, 0, 0.18, 0.7, 15); swoop('sine', 950, 420, 0.18, 0.35, 0.7, 25); },
+  boing: () => swoop('sine', 140, 800, 0, 0.3, 0.8, 40),
+  coo: () => { swoop('sine', 320, 260, 0, 0.22, 0.8, 20); swoop('sine', 300, 230, 0.3, 0.3, 0.8, 20); },
+  neigh: () => swoop('sawtooth', 1000, 380, 0, 0.7, 0.3, 70),
+  nom: () => { for (let i = 0; i < 3; i++) swoop('square', 260, 180, i * 0.14, 0.08, 0.4); },
+  grow: () => swoop('triangle', 120, 900, 0, 0.6, 0.6, 10),
+  shrink: () => swoop('triangle', 900, 140, 0, 0.5, 0.6, 10),
+};
+
+// Play a sound effect, like playSound('woof')
+export function playSound(name) {
+  if (!ac || !SOUNDS[name]) return; // no sound until the first key press
+  SOUNDS[name]();
+}

@@ -266,6 +266,7 @@ if (params.get('ending')) game.scene = createEnding(() => game.backTo(null)); //
 if (params.get('at')) game.scene.standAtDoor?.(params.get('at'));
 if (params.get('ride')) game.unicorn = game.riding = true; // ?ride=1 rides the unicorn
 if (params.get('fun')) game.funMode = true; // ?fun=1 turns on FUN MODE
+if (params.get('cake')) game.scene.goToCake?.(params.get('cake') === 'giant'); // ?fun=1&cake=1 stands at the cake (cake=giant: already GIANT)
 if (params.get('unicorn')) game.scene.goToSecret?.(); // ?island=mountain&unicorn=1 stands near the unicorn
 if (params.get('from')) game.scene.arrive?.(params.get('from')); // ?island=slime&from=city stands at the bridge from Blob City
 
