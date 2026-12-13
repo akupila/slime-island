@@ -50,7 +50,7 @@ export function createDojo(game, onLeave) {
       return;
     }
     if (allDone()) lines = ['Welcome back, GRAND CHAMPION!', 'The whole island tells stories about you.'];
-    else if (count === 0) lines = ['Welcome to the DOJO, young blob.', 'Beat the champion of a sport, then come back to me.', 'I will give you a TROPHY for the shelf behind me!', 'Champions live on every island. Take the boat at the dock!'];
+    else if (count === 0) lines = ['Welcome to the DOJO, young blob.', 'Beat the champion of a sport, then come back to me.', 'I will give you a TROPHY for the shelf behind me!', 'Champions live on every island. Cross the bridges to find them!'];
     else lines = [`You have ${count} of ${SPORTS.length} trophies.`, 'Beat more champions, then come back to me!'];
     dialog = createDialog('SENSEI', lines);
   }

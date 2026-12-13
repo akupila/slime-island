@@ -1,12 +1,16 @@
-// An island you can walk around on: talk to characters, start challenges, and sail away.
+// An island you can walk around on: talk to characters, start challenges, and cross bridges to other islands.
 import { input } from '../input.js';
-import { PLAYER, MEDAL, GEM, ITEMS, drawCharacter, drawBoat } from '../sprites.js';
+import { PLAYER, MEDAL, GEM, ITEMS, UNICORN, PINE, drawCharacter } from '../sprites.js';
 import { TEAMS, captainTalk } from '../teams.js';
 import { HELPERS, helperTalk } from '../helpers.js';
 import { storyGoal } from '../story.js';
-import { VIEW, makeCanvas, pixelEllipse, drawText, seededRandom } from '../pixel.js';
+import { VIEW, makeCanvas, pixelEllipse, drawText, drawSprite, drawShadow, seededRandom } from '../pixel.js';
 import { createDialog, updateDialog, drawDialog, createMenu, updateMenu, drawMenu } from '../dialog.js';
-import { ISLANDS, MAP_W, MAP_H, CX, CY, drawClubhouse } from '../islands.js';
+import { ISLANDS, WORLD, MAP_W, MAP_H, CX, CY, drawClubhouse } from '../islands.js';
+
+const WALK_SPEED = 80;
+const UNICORN_SPEED = 150; // almost twice as fast!
+const BRIDGE = 12; // half the bridge width
 
 export function createIsland(game, island) {
   // --- The island's shape ---
@@ -22,7 +26,25 @@ export function createIsland(game, island) {
     return { x: CX + Math.cos(a) * r, y: CY + Math.sin(a) * r * 0.72 };
   };
 
-  const dock = pointOnCoast(island.dockAngle, 10);
+  // --- Bridges to the islands next door ---
+  const DIRS = { right: [1, 0], left: [-1, 0], down: [0, 1], up: [0, -1] };
+  const ANGLES = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
+  const bridges = Object.entries(WORLD[island.id] || {}).map(([dir, to]) => {
+    const [dx, dy] = DIRS[dir];
+    const land = pointOnCoast(ANGLES[dir], 36); // where the bridge meets the island
+    const b = { dir, to, dx, dy, land };
+    // The rectangle of planks, from the island out to the edge of the map
+    if (dx) {
+      const x1 = dx > 0 ? land.x : 0, x2 = dx > 0 ? MAP_W : land.x;
+      Object.assign(b, { x1, x2, y1: CY - BRIDGE, y2: CY + BRIDGE });
+    } else {
+      const y1 = dy > 0 ? land.y : 0, y2 = dy > 0 ? MAP_H : land.y;
+      Object.assign(b, { x1: CX - BRIDGE, x2: CX + BRIDGE, y1, y2 });
+    }
+    return b;
+  });
+  const onBridge = (x, y) => bridges.some((b) => x > b.x1 + 3 && x < b.x2 - 3 && y > b.y1 + 4 && y < b.y2);
+  const secret = island.secret; // the unicorn grove
   const spots = island.spots || [];
   const doors = [...(island.doors || [])]; // buildings (and caves) you can walk into
   const people = [...(island.people || [])];
@@ -45,7 +67,7 @@ export function createIsland(game, island) {
   // ...and lost things that are hidden here (placed when the map is drawn)
   const items = HELPERS.filter((h) => h.item.island === island.id).map((h) => ({ ...h.item, owner: h.name }));
   const solids = []; // functions that say "you can't walk here"
-  const blocked = (x, y) => coast(x, y) >= 0 || solids.some((s) => s(x, y));
+  const blocked = (x, y) => (coast(x, y) >= 0 && !onBridge(x, y)) || solids.some((s) => s(x, y));
 
   // --- Draw the whole map once, at the start ---
   const map = (() => {
@@ -68,8 +90,10 @@ export function createIsland(game, island) {
       }
     }
 
-    // Places where decorations are not allowed (so they don't cover people, pads or the dock)
-    const keepClear = [...people, ...spots.map((s) => ({ x: s.x, y: s.y, r: 60 })), ...doors.map((d) => ({ x: d.x, y: d.y - 30, r: 70 })), ...(island.keepClear || []), { x: dock.x, y: dock.y, r: 50 }];
+    // Places where decorations are not allowed (so they don't cover people, pads or bridges)
+    const keepClear = [...people, ...spots.map((s) => ({ x: s.x, y: s.y, r: 60 })), ...doors.map((d) => ({ x: d.x, y: d.y - 30, r: 70 })), ...(island.keepClear || []),
+      ...bridges.flatMap((b) => [0, 30, 60].map((n) => ({ x: b.land.x - b.dx * n, y: b.land.y - b.dy * n, r: 34 }))),
+      ...(secret ? [{ x: secret.x, y: secret.y, r: 60 }] : [])];
     const freeSpot = (margin, extra = () => true) => {
       for (let tries = 0; tries < 2000; tries++) {
         const x = 40 + rand() * (MAP_W - 80), y = 40 + rand() * (MAP_H - 80);
@@ -83,6 +107,21 @@ export function createIsland(game, island) {
     }
     island.decorate({ g, rand, coast, freeSpot, addSolid: (s) => solids.push(s) });
 
+    // The secret unicorn grove: a ring of trees with one little gap at the bottom
+    if (secret) {
+      for (let a = 0; a < Math.PI * 2; a += 0.33) {
+        if (Math.abs(a - Math.PI / 2) < 0.3) continue; // the secret way in!
+        const tx = secret.x + Math.cos(a) * 34, ty = secret.y + Math.sin(a) * 22;
+        g.drawImage(PINE, Math.round(tx - PINE.width / 2), Math.round(ty - PINE.height));
+        solids.push((px, py) => Math.hypot(px - tx, (py - ty) * 2) < 8);
+      }
+      // Rainbow flowers inside
+      for (let i = 0; i < 30; i++) {
+        g.fillStyle = ['#ff6b6b', '#ffa94d', '#ffe066', '#69db7c', '#4dabf7', '#b197fc'][i % 6];
+        g.fillRect(Math.round(secret.x - 20 + rand() * 40), Math.round(secret.y - 12 + rand() * 24), 1, 1);
+      }
+    }
+
     // Hide the lost things somewhere you can walk to
     for (const item of items) {
       const spot = freeSpot(40, (x, y) => [[0, 0], [10, 0], [-10, 0], [0, 10], [0, -10]].every(([ox, oy]) => !solids.some((s) => s(x + ox, y + oy))));
@@ -93,7 +132,7 @@ export function createIsland(game, island) {
 
     // A secret cave, hidden somewhere on every island
     // It's near the beach and looks like a little bump in the ground, so it's hard to spot!
-    const cave = freeSpot(30, (x, y) => coast(x, y) > -70 && Math.hypot(x - dock.x, y - dock.y) > 170 && [[0, 0], [0, 16], [-18, -6], [18, -6], [0, -16]].every(([ox, oy]) => !solids.some((s) => s(x + ox, y + oy))));
+    const cave = freeSpot(30, (x, y) => coast(x, y) > -70 && bridges.every((b) => Math.hypot(x - b.land.x, y - b.land.y) > 150) && [[0, 0], [0, 16], [-18, -6], [18, -6], [0, -16]].every(([ox, oy]) => !solids.some((s) => s(x + ox, y + oy))));
     drawCave(g, cave.x, cave.y, island.land);
     solids.push((x, y) => Math.hypot((x - cave.x) / 15, (y - (cave.y - 8)) / 9) < 1 && !(Math.abs(x - cave.x) < 5 && y > cave.y - 4));
     doors.push({ x: cave.x, y: cave.y + 2, label: 'ENTER CAVE', goes: `cave:${island.id}` });
@@ -105,14 +144,28 @@ export function createIsland(game, island) {
       pixelEllipse(g, s.x, s.y, 22, 9, s.color);
     }
 
-    // Wooden dock going out into the water
-    const dx = Math.round(dock.x), dy = Math.round(dock.y);
-    g.fillStyle = '#3b2210';
-    g.fillRect(dx - 8, dy - 4, 16, 52);
-    g.fillStyle = '#a0703c';
-    g.fillRect(dx - 7, dy - 4, 14, 52);
-    g.fillStyle = '#7a5230';
-    for (let y = dy - 2; y < dy + 48; y += 4) g.fillRect(dx - 7, y, 14, 1);
+    // Wooden bridges going over the water to the next island
+    for (const b of bridges) {
+      const x1 = Math.round(b.x1), x2 = Math.round(b.x2), y1 = Math.round(b.y1), y2 = Math.round(b.y2);
+      g.fillStyle = 'rgba(0,0,0,0.25)';
+      g.fillRect(x1, y1 + 4, x2 - x1, y2 - y1);
+      g.fillStyle = '#a0703c';
+      g.fillRect(x1, y1, x2 - x1, y2 - y1);
+      g.fillStyle = '#7a5230';
+      if (b.dx) {
+        for (let x = x1; x < x2; x += 5) g.fillRect(x, y1, 1, y2 - y1); // planks
+        g.fillStyle = '#5e3818';
+        g.fillRect(x1, y1, x2 - x1, 2); // rails
+        g.fillRect(x1, y2 - 2, x2 - x1, 2);
+        for (let x = x1; x < x2; x += 24) { g.fillRect(x, y1 - 4, 2, 6); g.fillRect(x, y2 - 4, 2, 6); }
+      } else {
+        for (let y = y1; y < y2; y += 5) g.fillRect(x1, y, x2 - x1, 1);
+        g.fillStyle = '#5e3818';
+        g.fillRect(x1, y1, 2, y2 - y1);
+        g.fillRect(x2 - 2, y1, 2, y2 - y1);
+        for (let y = y1; y < y2; y += 24) { g.fillRect(x1 - 1, y - 4, 4, 6); g.fillRect(x2 - 3, y - 4, 4, 6); }
+      }
+    }
     return c;
   })();
 
@@ -123,7 +176,9 @@ export function createIsland(game, island) {
     if (coast(x, y) > 40) sparkles.push({ x: Math.round(x), y: Math.round(y), phase: rand() * 2 });
   }
 
-  const blob = { x: dock.x, y: dock.y - 30, facing: 1, moving: false, anim: 0 };
+  const start = bridges[0]?.land || { x: CX, y: CY };
+  const blob = { x: start.x, y: start.y, facing: 1, moving: false, anim: 0 };
+  let leaving = false; // walking off the end of a bridge
   let dialog = null;
   let menu = null;
   let time = 0;
@@ -138,7 +193,9 @@ export function createIsland(game, island) {
     if (person) return { label: `SPACE: TALK TO ${person.name}`, person };
     const spot = spots.find((s) => Math.hypot((s.x - blob.x) / 24, (s.y - blob.y) / 11) < 1);
     if (spot) return { label: `SPACE: ${spot.name}`, spot };
-    if (Math.hypot(dock.x - blob.x, dock.y - blob.y) < 26) return { label: 'SPACE: SAIL AWAY', dock: true };
+    if (secret && !game.unicorn && Math.hypot(secret.x - blob.x, secret.y - blob.y) < 26) return { label: 'SPACE: PET THE UNICORN', unicorn: true };
+    const bridge = bridges.find((b) => onBridge(blob.x, blob.y));
+    if (bridge) return { label: `BRIDGE TO ${ISLANDS[bridge.to].name}` };
     return null;
   }
 
@@ -152,14 +209,21 @@ export function createIsland(game, island) {
       game.enter(thing.door.goes);
       return;
     }
-    if (thing.dock) {
-      const options = Object.values(ISLANDS)
-        .filter((i) => i.id !== island.id)
-        .map((i) => ({ label: i.name, value: i.id }));
-      options.push({ label: 'STAY HERE', value: null });
-      menu = createMenu('SAIL TO...', options, (id) => id && game.sailTo(id));
+    if (thing.unicorn) {
+      dialog = createDialog('SPARKLE', [
+        'Neeeigh! You found my secret grove!',
+        "I'm SPARKLE, the rainbow unicorn. Nobody has found me in a hundred years!",
+        'Hop on my back! I run super fast.',
+        'Press U any time to ride me, or to hop off.',
+      ], () => {
+        game.unicorn = true;
+        game.riding = true;
+        game.toast('YOU CAN RIDE SPARKLE! PRESS U');
+        game.save();
+      });
       return;
     }
+    if (!thing.door && !thing.person && !thing.spot) return;
     const person = thing.person || people.find((p) => p.challenge === thing.spot.id);
     if (!person) {
       dialog = createDialog('SIGN', [`${thing.spot.name}: Coming soon!`]);
@@ -177,11 +241,25 @@ export function createIsland(game, island) {
   return {
     island,
 
-    arrive() {
-      blob.x = dock.x;
-      blob.y = dock.y - 30;
+    // Arrive from the island next door: stand at the end of the bridge that comes from there
+    arrive(from) {
+      const b = bridges.find((x) => x.to === from) || bridges[0];
+      if (b) {
+        blob.x = b.land.x;
+        blob.y = b.land.y + (b.dy ? 0 : 6);
+        blob.facing = b.dx ? -b.dx : blob.facing;
+      }
+      leaving = false;
       dialog = null;
       menu = null;
+    },
+
+    // For testing: stand next to the unicorn grove
+    goToSecret() {
+      if (secret) {
+        blob.x = secret.x;
+        blob.y = secret.y + 40;
+      }
     },
 
     // Put the blob just outside a door (after leaving a building)
@@ -220,12 +298,29 @@ export function createIsland(game, island) {
       blob.moving = dx !== 0 || dy !== 0;
       if (blob.moving) {
         const len = Math.hypot(dx, dy);
-        const nx = blob.x + (dx / len) * 80 * dt;
-        const ny = blob.y + (dy / len) * 80 * dt;
+        const speed = game.riding ? UNICORN_SPEED : WALK_SPEED;
+        const nx = blob.x + (dx / len) * speed * dt;
+        const ny = blob.y + (dy / len) * speed * dt;
         if (!blocked(nx, blob.y)) blob.x = nx;
         if (!blocked(blob.x, ny)) blob.y = ny;
         if (dx !== 0) blob.facing = dx;
         blob.anim += dt * 12;
+      }
+
+      // U = hop on or off the unicorn (once you've found it)
+      if (game.unicorn && input.justPressed('KeyU')) {
+        game.riding = !game.riding;
+        game.save();
+      }
+
+      // Walked to the end of a bridge? Off to the next island!
+      for (const b of bridges) {
+        const atEnd = (b.dx > 0 && blob.x > MAP_W - 10) || (b.dx < 0 && blob.x < 10) || (b.dy > 0 && blob.y > MAP_H - 6) || (b.dy < 0 && blob.y < 16);
+        if (atEnd && onBridge(blob.x, blob.y) && !leaving) {
+          leaving = true;
+          game.crossTo(b.to);
+          return;
+        }
       }
 
       // Picking up lost things
@@ -253,7 +348,15 @@ export function createIsland(game, island) {
       ctx.fillStyle = 'rgba(255,255,255,0.8)';
       for (const s of sparkles) if ((time + s.phase) % 2 < 0.25) ctx.fillRect(s.x, s.y, 2, 1);
 
-      drawBoat(ctx, dock.x + 24, dock.y + 50, Math.round(Math.sin(time * 2)));
+      // The unicorn waiting in its secret grove
+      if (secret && !game.unicorn) {
+        drawShadow(ctx, secret.x, secret.y, 20);
+        drawSprite(ctx, UNICORN, secret.x, secret.y + Math.round(Math.sin(time * 2)), { flip: Math.sin(time / 2) < 0 });
+        if (Math.floor(time * 4) % 4 === 0) {
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(Math.round(secret.x + 12), Math.round(secret.y - 20), 2, 2);
+        }
+      }
 
       if (island.drawExtras) island.drawExtras(ctx, game, time);
 
@@ -278,7 +381,23 @@ export function createIsland(game, island) {
           y: blob.y,
           draw: () => {
             const b = blob.moving ? Math.abs(Math.sin(blob.anim)) : (Math.sin(time * 3) + 1) / 8;
-            drawCharacter(ctx, PLAYER, blob.x, blob.y, { flip: blob.facing < 0, bounce: b, hop: blob.moving ? b * 3 : 0 });
+            if (game.riding) {
+              // Riding SPARKLE! (with a little rainbow trail when running)
+              const gallop = blob.moving ? Math.round(Math.abs(Math.sin(blob.anim * 0.8)) * 2) : 0;
+              if (blob.moving) {
+                const colors = ['#ff6b6b', '#ffa94d', '#ffe066', '#69db7c', '#4dabf7', '#b197fc'];
+                colors.forEach((c, i) => {
+                  ctx.fillStyle = c;
+                  ctx.fillRect(Math.round(blob.x - blob.facing * 14 - blob.facing * ((time * 40) % 8)), Math.round(blob.y - 14 + i), 6, 1);
+                });
+              }
+              drawShadow(ctx, blob.x, blob.y, 20);
+              // You sit behind the head, so draw yourself first and the unicorn on top
+              drawCharacter(ctx, PLAYER, blob.x - blob.facing * 5, blob.y - 6 - gallop, { flip: blob.facing < 0, shadow: false });
+              drawSprite(ctx, UNICORN, blob.x, blob.y - gallop, { flip: blob.facing < 0 });
+            } else {
+              drawCharacter(ctx, PLAYER, blob.x, blob.y, { flip: blob.facing < 0, bounce: b, hop: blob.moving ? b * 3 : 0 });
+            }
           },
         },
       ];

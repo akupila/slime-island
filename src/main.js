@@ -8,7 +8,7 @@ import { ISLANDS } from './islands.js';
 import { createIsland } from './scenes/island.js';
 import { createRace } from './scenes/race.js';
 import { createRocks } from './scenes/rocks.js';
-import { createSail } from './scenes/sail.js';
+import { createCrossing } from './scenes/crossing.js';
 import { createSki } from './scenes/ski.js';
 import { createSoccer } from './scenes/vs-soccer.js';
 import { createPaint } from './scenes/vs-paint.js';
@@ -92,6 +92,8 @@ const game = {
   lastQuest: saved.lastQuest || null,
   gems: saved.gems || {}, // secret gems from caves
   items: saved.items || {}, // lost things you found for people (see helpers.js)
+  unicorn: saved.unicorn || false, // found SPARKLE the unicorn?
+  riding: saved.riding || false, // riding the unicorn right now?
   hat: saved.hat || null,
   story: saved.story || 0, // see story.js
   difficulty: saved.difficulty || 'normal', // easy, normal or hard
@@ -105,8 +107,8 @@ const game = {
   save() {
     localStorage.setItem('medals', JSON.stringify(this.medals));
     localStorage.setItem('trophies', JSON.stringify(this.trophies));
-    const { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, hat, story, difficulty, storyOn } = this;
-    localStorage.setItem('progress', JSON.stringify({ team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, hat, story, difficulty, storyOn }));
+    const { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, hat, story, difficulty, storyOn } = this;
+    localStorage.setItem('progress', JSON.stringify({ team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, hat, story, difficulty, storyOn }));
   },
 
   toast(text) {
@@ -203,12 +205,13 @@ const game = {
     });
   },
 
-  sailTo(id) {
-    playSong('island', 120);
-    this.scene = createSail(ISLANDS[id].name, () => {
+  // Walk across a bridge to the island next door
+  crossTo(id) {
+    const from = this.current;
+    this.scene = createCrossing(ISLANDS[from], ISLANDS[id], this.riding, () => {
       this.current = id;
       this.scene = getIsland(id);
-      this.scene.arrive();
+      this.scene.arrive(from);
       playSong('island', ISLANDS[id].tempo);
       this.note(`visit:${id}`);
     });
@@ -260,6 +263,9 @@ if (params.get('boss')) game.startBoss(); // ?boss=1
 if (params.get('menu')) openMenu(); // ?menu=1 opens the menu
 if (params.get('ending')) game.scene = createEnding(() => game.backTo(null)); // ?ending=1
 if (params.get('at')) game.scene.standAtDoor?.(params.get('at'));
+if (params.get('ride')) game.unicorn = game.riding = true; // ?ride=1 rides the unicorn
+if (params.get('unicorn')) game.scene.goToSecret?.(); // ?island=mountain&unicorn=1 stands near the unicorn
+if (params.get('from')) game.scene.arrive?.(params.get('from')); // ?island=slime&from=city stands at the bridge from Blob City
 
 // ---------- The pause MENU (press P or click the MENU button) ----------
 function openMenu(index = 0) {

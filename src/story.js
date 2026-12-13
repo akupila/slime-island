@@ -109,7 +109,7 @@ export function createIntro(onDone) {
     { speaker: 'STORY', lines: ['One dark night, in BLOB CITY...', 'Something fell from the sky with a big CRASH!'] },
     { speaker: '???', lines: ['BEEP... BOOP... SYSTEMS ONLINE.'] },
     { speaker: 'BOLTZ', lines: ['I AM BOLTZ! The greatest athlete in the universe!', 'I will win every sport on every island... by CHEATING! HA HA HA!'] },
-    { speaker: 'SENSEI', lines: ['Oh no... a cheating robot!', 'Young blob, only a true champion can stop BOLTZ.', 'Take the boat to BLOB CITY and find him. Good luck!'] },
+    { speaker: 'SENSEI', lines: ['Oh no... a cheating robot!', 'Young blob, only a true champion can stop BOLTZ.', 'Cross the bridges to BLOB CITY and find him. Good luck!'] },
   ], onDone);
 }
 

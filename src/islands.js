@@ -38,7 +38,6 @@ const slime = {
   hudColor: '#a6ffb0',
   size: 420,
   wobble: [0.083, 0, 0.052, 1],
-  dockAngle: Math.PI / 2 + 0.35,
   land: ['#8bd450', '#6fbf3a', '#b2ef7a'],
   beach: ['#f3e2a1', '#d9c47e'],
   water: ['#3a9bd8', '#5db4e8'],
@@ -174,7 +173,6 @@ const snowy = {
   caveGlow: '#a5d8ff',
   size: 300,
   wobble: [0.06, 2, 0.05, 0],
-  dockAngle: Math.PI / 2,
   land: ['#f4f8ff', '#dbe6f5', '#ffffff'],
   beach: ['#bfe6ff', '#9fd4f5'],
   water: ['#2b6cb0', '#4f8fd0'],
@@ -224,7 +222,6 @@ const volcano = {
   caveGlow: '#ff922b',
   size: 300,
   wobble: [0.08, 1, 0.06, 3],
-  dockAngle: Math.PI / 2 - 0.3,
   land: ['#5a3a2e', '#4a2e24', '#6e4a3a'],
   beach: ['#2b2b2b', '#444'],
   water: ['#1f5f8b', '#3a7cab'],
@@ -300,7 +297,6 @@ const tropical = {
   size: 300,
   wobble: [0.1, 4, 0.04, 2],
   beachSize: 50,
-  dockAngle: Math.PI / 2 + 0.2,
   land: ['#6fd36b', '#58c058', '#9be79a'],
   beach: ['#ffe8a3', '#f2d27a'],
   water: ['#22b8c9', '#6fe0e8'],
@@ -339,7 +335,6 @@ const city = {
   doors: [{ x: CX - 90, y: CY + 82, label: 'ENTER HAT SHOP', sign: 'HATS', signY: 62, signColor: '#ff70c0', goes: 'hats' }],
   size: 310,
   wobble: [0.02, 0, 0.02, 1],
-  dockAngle: Math.PI / 2 + 0.45,
   land: ['#a5abb1', '#969ca3', '#b6bcc2'],
   beach: ['#d0d4d8', '#bfc4c9'],
   water: ['#3a7ca5', '#5a9cc5'],
@@ -453,12 +448,13 @@ const mountain = {
   base: { team: 'grape', x: CX + 80, y: CY + 90 },
   size: 320,
   wobble: [0.07, 3, 0.05, 2],
-  dockAngle: Math.PI / 2,
   land: ['#7a9a5a', '#6a8a4a', '#8fb06e'],
   beach: ['#a5a596', '#8a8a7a'],
   water: ['#2f6f8f', '#4f8faf'],
   tempo: 140,
   caveGlow: '#e599f7',
+  // A secret grove (a ring of trees with one small gap) where the UNICORN lives
+  secret: { x: CX - 215, y: CY - 95 },
   spots: [{ id: 'ski', name: 'SKIING', color: '#74c0fc', x: CX - 40, y: CY + 40 }],
   people: [
     {
@@ -518,3 +514,18 @@ const mountain = {
 };
 
 export const ISLANDS = { slime, snowy, volcano, tropical, city, mountain };
+
+// The world map: which island is next door, connected by a bridge.
+//
+//   SNOWY ---- MOUNTAIN ---- VOLCANO
+//     |           |             |
+//   TROPICAL -- SLIME ------- CITY
+//
+export const WORLD = {
+  snowy: { right: 'mountain', down: 'tropical' },
+  mountain: { left: 'snowy', right: 'volcano', down: 'slime' },
+  volcano: { left: 'mountain', down: 'city' },
+  tropical: { up: 'snowy', right: 'slime' },
+  slime: { left: 'tropical', right: 'city', up: 'mountain' },
+  city: { left: 'slime', up: 'volcano' },
+};

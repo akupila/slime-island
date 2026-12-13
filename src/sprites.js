@@ -196,29 +196,6 @@ export const PALM = makeSprite(
   { l: '#2fbf4a', t: '#a0703c', c: '#6b3e1e' },
 );
 
-// A little sailing boat, drawn with its bottom-middle at (x, y)
-export function drawBoat(ctx, x, y, bob = 0) {
-  x = Math.round(x);
-  y = Math.round(y + bob);
-  // Sail
-  ctx.fillStyle = '#fff';
-  for (let i = 0; i < 16; i++) ctx.fillRect(x + 1, y - 30 + i, Math.floor(i * 0.8) + 1, 1);
-  ctx.fillStyle = '#ff2e4d';
-  ctx.fillRect(x + 1, y - 18, 11, 2);
-  // Mast
-  ctx.fillStyle = '#5e3818';
-  ctx.fillRect(x, y - 32, 1, 24);
-  // Hull
-  ctx.fillStyle = '#3b2210';
-  ctx.fillRect(x - 15, y - 9, 30, 1);
-  ctx.fillStyle = '#8a5a2b';
-  ctx.fillRect(x - 14, y - 8, 28, 4);
-  ctx.fillRect(x - 12, y - 4, 24, 2);
-  ctx.fillRect(x - 10, y - 2, 20, 2);
-  ctx.fillStyle = '#b07a43';
-  ctx.fillRect(x - 14, y - 8, 28, 1);
-}
-
 export const CROWN = makeSprite(
   ['y...y...y', 'yy.yyy.yy', 'yyyyryyyy', 'ooooooooo'],
   { y: '#ffd23f', o: '#b8860b', r: '#ff3b3b' },
@@ -316,6 +293,37 @@ export const BLIZZ = makeFriend({ body: '#a5d8ff', light: '#e7f5ff', dark: '#74c
   dots(g, '#ffe8cc', [[4, 5], [10, 5]]);
 });
 
+// --- SPARKLE the unicorn (you can ride it!) ---
+export const UNICORN = outlined(makeSprite([
+  '.............Y......',
+  '............YY......',
+  '...........rwww.....',
+  '..........owwwww....',
+  '..........ywwkwww...',
+  '.........gwwwwwwwww.',
+  '.........bwwww.wwpp.',
+  '........vwwww.......',
+  '..r....wwwwww.......',
+  '.ro.wwwwwwwwww......',
+  '.oywwwwwwwwwww......',
+  '.y..wwwwwwwwwss.....',
+  '....ww.ww..ww.ww....',
+  '....ww.ww..ww.ww....',
+  '....hh.hh..hh.hh....',
+], { Y: '#ffd43b', r: '#ff6b6b', o: '#ffa94d', y: '#ffe066', g: '#69db7c', b: '#4dabf7', v: '#b197fc', w: '#ffffff', k: '#222', p: '#ffa8c5', s: '#e5dbff', h: '#b197fc' }), '#5f3dc4');
+
+// Put a 1-pixel outline around a sprite (so a white unicorn shows up on snow!)
+function outlined(sprite, color) {
+  const [c, g] = makeCanvas(sprite.width + 2, sprite.height + 2);
+  for (const [ox, oy] of [[0, 1], [2, 1], [1, 0], [1, 2]]) g.drawImage(sprite, ox, oy);
+  g.globalCompositeOperation = 'source-in';
+  g.fillStyle = color;
+  g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'source-over';
+  g.drawImage(sprite, 1, 1);
+  return c;
+}
+
 // --- Player 2: a pink blob (for 2-player games) ---
 export const PLAYER2 = makeFriend({ body: '#ff70c0', light: '#ffd1ec', dark: '#e0459c', outline: '#6b0f45' }, (g) => {
   dots(g, '#000', [[5, 6], [5, 7], [11, 6], [11, 7]]);
@@ -362,8 +370,8 @@ export const GEM = makeSprite(['...w...', '..wcc..', '.wcccc.', 'wcccccd', '.ccc
 // Draw a character standing with its feet at (x, y).
 // bounce (0..1) squishes it, like it's hopping.
 // The player automatically wears the hat picked in the hat shop.
-export function drawCharacter(ctx, sprite, x, y, { flip = false, bounce = 0, hop = 0, crown = false, hat = null } = {}) {
-  drawShadow(ctx, x, y, sprite.width + 2);
+export function drawCharacter(ctx, sprite, x, y, { flip = false, bounce = 0, hop = 0, crown = false, hat = null, shadow = true } = {}) {
+  if (shadow) drawShadow(ctx, x, y, sprite.width + 2);
   const scaleX = 1 + bounce * 0.12;
   const scaleY = 1 - bounce * 0.12;
   const top = y - hop;
