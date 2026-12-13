@@ -2,6 +2,7 @@
 import { input } from '../input.js';
 import { PLAYER, MEDAL, GEM, drawCharacter, drawBoat } from '../sprites.js';
 import { TEAMS } from '../teams.js';
+import { storyGoal } from '../story.js';
 import { VIEW, makeCanvas, pixelEllipse, drawText, seededRandom } from '../pixel.js';
 import { createDialog, updateDialog, drawDialog, createMenu, updateMenu, drawMenu } from '../dialog.js';
 import { ISLANDS, MAP_W, MAP_H, CX, CY } from '../islands.js';
@@ -95,10 +96,13 @@ export function createIsland(game, island) {
   let menu = null;
   let time = 0;
 
+  // Some characters only show up at certain times in the story
+  const shownPeople = () => people.filter((p) => !p.visible || p.visible(game));
+
   function nearbyThing() {
     const door = doors.find((d) => Math.hypot(d.x - blob.x, d.y - blob.y) < 16);
     if (door) return { label: `SPACE: ${door.label}`, door };
-    const person = people.find((p) => Math.hypot(p.x - blob.x, p.y - blob.y) < 30);
+    const person = shownPeople().find((p) => Math.hypot(p.x - blob.x, p.y - blob.y) < 30);
     if (person) return { label: `SPACE: TALK TO ${person.name}`, person };
     const spot = spots.find((s) => Math.hypot((s.x - blob.x) / 24, (s.y - blob.y) / 11) < 1);
     if (spot) return { label: `SPACE: ${spot.name}`, spot };
@@ -213,7 +217,7 @@ export function createIsland(game, island) {
 
       // Characters, sorted so the one lower on screen is drawn in front
       const drawList = [
-        ...people.map((p) => ({
+        ...shownPeople().map((p) => ({
           y: p.y,
           draw: () => drawCharacter(ctx, p.sprite, p.x, p.y, { flip: true, bounce: (Math.sin(time * 4 + p.x) + 1) / 4, crown: p.challenge && !game.medals[p.challenge] }),
         })),
@@ -241,6 +245,8 @@ export function createIsland(game, island) {
         ctx.fillRect(6, 18, 7, 7);
         drawText(ctx, `TEAM ${t.name}`, 16, 18, { color: t.color });
       }
+      const goal = storyGoal(game);
+      if (goal) drawText(ctx, goal, 6, 30, { color: '#ff922b' });
       ctx.drawImage(GEM, VIEW.width - 52, 18);
       drawText(ctx, `${Object.keys(game.gems).length}/5`, VIEW.width - 42, 18, { color: '#99e9f2' });
       const count = Object.values(game.medals).filter(Boolean).length;

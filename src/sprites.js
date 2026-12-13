@@ -248,6 +248,42 @@ export const MEDAL = makeSprite(
   { r: '#ff2e4d', b: '#29adff', y: '#ffd23f', o: '#b8860b' },
 );
 
+// --- BOLTZ, the cheating robot from Blob City (22 x 24) ---
+function makeBoltz() {
+  const [c, g] = makeCanvas(22, 24);
+  const box = (x, y, w, h, color) => {
+    g.fillStyle = color;
+    g.fillRect(x, y, w, h);
+  };
+  // Antenna
+  box(10, 1, 2, 3, '#495057');
+  box(9, 0, 4, 2, '#ff2e4d');
+  // Head with a visor and angry red eyes
+  box(4, 3, 14, 9, '#343a40');
+  box(5, 4, 12, 7, '#adb5bd');
+  box(6, 6, 10, 3, '#111');
+  box(7, 7, 2, 1, '#ff2e4d');
+  box(13, 7, 2, 1, '#ff2e4d');
+  box(6, 5, 3, 1, '#343a40');
+  box(13, 5, 3, 1, '#343a40');
+  // Body with blinking lights
+  box(2, 12, 18, 10, '#343a40');
+  box(3, 13, 16, 8, '#868e96');
+  box(7, 15, 8, 4, '#495057');
+  box(8, 16, 2, 2, '#2ecc40');
+  box(11, 16, 2, 2, '#ffd43b');
+  box(3, 13, 1, 1, '#ced4da');
+  box(18, 13, 1, 1, '#ced4da');
+  // Arms
+  box(0, 13, 2, 6, '#495057');
+  box(20, 13, 2, 6, '#495057');
+  // Treads
+  box(3, 21, 16, 3, '#212529');
+  for (let x = 4; x < 18; x += 3) box(x, 22, 1, 1, '#868e96');
+  return c;
+}
+export const BOLTZ = makeBoltz();
+
 // --- Team captains: fruity blobs with a leaf on top (16 x 14) ---
 function makeFruit(colors, extra) {
   return makeFriend(colors, (g, inside) => {
@@ -277,6 +313,7 @@ export const HATS = {
   wizard: { name: 'WIZARD HAT', sprite: makeSprite(['....p....', '...ppp...', '...pyp...', '..ppppp..', '..ppppp..', '.pppyppp.', '.ppppppp.', 'ppppppppp'], { p: '#5f3dc4', y: '#ffd43b' }) },
   flower: { name: 'FLOWER', sprite: makeSprite(['..p..', '.ppp.', 'ppypp', '.ppp.', '..g..'], { p: '#ff4fa3', y: '#ffd43b', g: '#2fbf4a' }) },
   viking: { name: 'VIKING HELMET', sprite: makeSprite(['w..........w', 'w..........w', 'ww.gggggg.ww', '.wggggggggw.', '.gggggggggg.', 'yyyyyyyyyyyy'], { w: '#f1e3c4', g: '#868e96', y: '#b8860b' }) },
+  crown: { name: 'HERO CROWN', secret: true, sprite: makeSprite(['y...y...y', 'yy.yyy.yy', 'yyyyryyyy', 'ooooooooo'], { y: '#ffd23f', o: '#b8860b', r: '#ff3b3b' }) },
   chef: { name: 'CHEF HAT', sprite: makeSprite(['.w.w.w.', 'wwwwwww', 'wwwwwww', '.wwwww.', '.wwwww.', '.ggggg.'], { w: '#fff', g: '#ced4da' }) },
 };
 let playerHat = null;

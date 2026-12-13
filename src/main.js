@@ -19,6 +19,8 @@ import { teamBase, hatShop, cave } from './rooms.js';
 import { TEAMS, POINTS_FOR_WIN, questCheck } from './teams.js';
 import { setPlayerHat } from './sprites.js';
 import { drawText } from './pixel.js';
+import { createBoss } from './scenes/boss.js';
+import { createIntro, createEnding } from './story.js';
 
 // Every challenge: which scene it uses and how fast the music plays
 const CHALLENGES = {
@@ -69,6 +71,7 @@ const game = {
   lastQuest: saved.lastQuest || null,
   gems: saved.gems || {}, // secret gems from caves
   hat: saved.hat || null,
+  story: saved.story || 0, // see story.js
   current: 'slime',
   scene: null,
   message: null, // a little message at the top of the screen
@@ -77,8 +80,8 @@ const game = {
   save() {
     localStorage.setItem('medals', JSON.stringify(this.medals));
     localStorage.setItem('trophies', JSON.stringify(this.trophies));
-    const { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, hat } = this;
-    localStorage.setItem('progress', JSON.stringify({ team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, hat }));
+    const { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, hat, story } = this;
+    localStorage.setItem('progress', JSON.stringify({ team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, hat, story }));
   },
 
   toast(text) {
@@ -138,6 +141,30 @@ const game = {
     setTempo(challenge.tempo);
   },
 
+  // The ROBO SHOWDOWN against Boltz
+  startBoss() {
+    setTempo(190);
+    this.scene = createBoss(this, (won) => {
+      if (!won) return this.backTo(null);
+      this.story = 3;
+      this.save();
+      setTempo(150);
+      this.scene = createEnding(() => {
+        this.addPoints(500);
+        this.backTo(null);
+      });
+    });
+  },
+
+  // Play the story intro (only once)
+  startStory() {
+    this.scene = createIntro(() => {
+      this.story = 1;
+      this.save();
+      this.scene = getIsland(this.current);
+    });
+  },
+
   sailTo(id) {
     setTempo(120);
     this.scene = createSail(ISLANDS[id].name, () => {
@@ -159,9 +186,11 @@ if (!game.team) {
     game.team = team;
     game.teamPoints = 100;
     game.save();
-    game.scene = getIsland('slime');
     game.toast(`WELCOME TO TEAM ${TEAMS[team].name}!`);
+    game.startStory();
   });
+} else if (game.story === 0) {
+  game.startStory();
 }
 
 // Shortcuts for testing:
@@ -170,18 +199,22 @@ if (!game.team) {
 //   ?go=dojo (or club:grape, hats, cave:slime) goes inside a building
 //   ?at=dojo (or club:grape, hats) stands outside a building
 //   ?team=grape picks a team without the team screen
+//   ?boss=1 starts the boss fight, ?ending=1 shows the ending
 const params = new URLSearchParams(location.search);
 if (params.get('team') && TEAMS[params.get('team')]) {
   game.team = params.get('team');
   game.teamPoints = game.teamPoints || 100;
   game.scene = getIsland('slime');
 }
+if (params.get('story')) game.story = Number(params.get('story')); // ?story=2 jumps to that part of the story
 if (params.get('island') && ISLANDS[params.get('island')]) {
   game.current = params.get('island');
   game.scene = getIsland(game.current);
 }
 if (params.get('play')) game.startChallenge(params.get('play'));
 if (params.get('go')) game.enter(params.get('go'));
+if (params.get('boss')) game.startBoss(); // ?boss=1
+if (params.get('ending')) game.scene = createEnding(() => game.backTo(null)); // ?ending=1
 if (params.get('at')) game.scene.standAtDoor?.(params.get('at'));
 
 // Music starts on the first key press (browsers need that). M turns it on/off.

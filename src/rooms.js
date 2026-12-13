@@ -42,7 +42,7 @@ export const hatShop = {
   floorLine: '#dee2e6',
   drawBack(ctx, time) {
     // Hats on little stands along the wall
-    const ids = Object.keys(HATS);
+    const ids = Object.keys(HATS).filter((id) => !HATS[id].secret);
     const gap = VIEW.width / (ids.length + 1);
     ids.forEach((id, i) => {
       const x = Math.round(gap * (i + 1));
@@ -65,7 +65,9 @@ export const hatShop = {
     {
       name: 'HATTIE', sprite: TEAMS.berry.member, hat: 'tophat', fx: 0.5, y: 150,
       talk: (game, api) => {
-        const options = Object.entries(HATS).map(([id, h]) => ({ label: h.name, value: id }));
+        const options = Object.entries(HATS)
+          .filter(([, h]) => !h.secret || game.story >= 3)
+          .map(([id, h]) => ({ label: h.name, value: id }));
         options.push({ label: 'NO HAT', value: 'none' });
         api.say('HATTIE', ['Welcome to the HAT SHOP! Every hat is free today!', 'Pick one to wear!'], () => {
           api.menu('PICK A HAT', options, (id) => {
