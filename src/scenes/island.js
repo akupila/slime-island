@@ -1,6 +1,6 @@
 // An island you can walk around on: talk to characters, start challenges, and cross bridges to other islands.
 import { input } from '../input.js';
-import { PLAYER, MEDAL, GEM, ITEMS, UNICORN, PINE, drawCharacter } from '../sprites.js';
+import { PLAYER, MEDAL, GEM, ITEMS, UNICORN, PINE, BUNNY, BUNNY_BROWN, drawCharacter } from '../sprites.js';
 import { TEAMS, captainTalk } from '../teams.js';
 import { HELPERS, helperTalk } from '../helpers.js';
 import { storyGoal } from '../story.js';
@@ -10,6 +10,11 @@ import { ISLANDS, WORLD, MAP_W, MAP_H, CX, CY, drawClubhouse } from '../islands.
 
 const WALK_SPEED = 80;
 const UNICORN_SPEED = 150; // almost twice as fast!
+const FUN_SPEED = 190; // FUN MODE: super speed!
+const FUN_UNICORN_SPEED = 270;
+const JUMP = 170; // how hard the unicorn jumps
+const GRAVITY = 520;
+const RAINBOW = ['#ff6b6b', '#ffa94d', '#ffe066', '#69db7c', '#4dabf7', '#b197fc'];
 const BRIDGE = 12; // half the bridge width
 
 export function createIsland(game, island) {
@@ -177,7 +182,41 @@ export function createIsland(game, island) {
   }
 
   const start = bridges[0]?.land || { x: CX, y: CY };
-  const blob = { x: start.x, y: start.y, facing: 1, moving: false, anim: 0 };
+  const blob = { x: start.x, y: start.y, facing: 1, moving: false, anim: 0, z: 0, vz: 0 };
+
+  // --- FUN MODE animals: a herd of unicorns and lots of bunnies, wandering around ---
+  let herd = null, bunnies = null, confetti = null;
+  function makeAnimals() {
+    const r = seededRandom(island.id.length * 77);
+    const landSpot = () => {
+      for (let i = 0; i < 500; i++) {
+        const x = 60 + r() * (MAP_W - 120), y = 60 + r() * (MAP_H - 120);
+        if (coast(x, y) < -30 && !blocked(x, y)) return { x, y };
+      }
+      return { x: CX, y: CY };
+    };
+    const animal = () => ({ ...landSpot(), dx: 0, dy: 0, turn: 0, facing: 1, t: r() * 5 });
+    herd = Array.from({ length: 8 }, animal);
+    bunnies = Array.from({ length: 18 }, () => ({ ...animal(), brown: r() < 0.4 }));
+    confetti = Array.from({ length: 50 }, () => ({ x: r() * 600, y: r() * 260, speed: 15 + r() * 25, color: RAINBOW[Math.floor(r() * 6)] }));
+  }
+  function wander(a, speed, dt) {
+    a.turn -= dt;
+    a.t += dt;
+    if (a.turn <= 0) {
+      const angle = Math.random() * Math.PI * 2;
+      const go = Math.random() < 0.7;
+      a.dx = go ? Math.cos(angle) : 0;
+      a.dy = go ? Math.sin(angle) : 0;
+      a.turn = 1 + Math.random() * 2;
+      if (a.dx) a.facing = Math.sign(a.dx);
+    }
+    const nx = a.x + a.dx * speed * dt, ny = a.y + a.dy * speed * dt;
+    if (!blocked(nx, ny) && coast(nx, ny) < -10) {
+      a.x = nx;
+      a.y = ny;
+    } else a.turn = 0;
+  }
   let leaving = false; // walking off the end of a bridge
   let dialog = null;
   let menu = null;
@@ -194,6 +233,10 @@ export function createIsland(game, island) {
     const spot = spots.find((s) => Math.hypot((s.x - blob.x) / 24, (s.y - blob.y) / 11) < 1);
     if (spot) return { label: `SPACE: ${spot.name}`, spot };
     if (secret && !game.unicorn && Math.hypot(secret.x - blob.x, secret.y - blob.y) < 26) return { label: 'SPACE: PET THE UNICORN', unicorn: true };
+    if (game.funMode && herd && !game.riding) {
+      const u = herd.find((h) => Math.hypot(h.x - blob.x, h.y - blob.y) < 20);
+      if (u) return { label: 'SPACE: RIDE UNICORN', herd: u };
+    }
     const bridge = bridges.find((b) => onBridge(blob.x, blob.y));
     if (bridge) return { label: `BRIDGE TO ${ISLANDS[bridge.to].name}` };
     return null;
@@ -221,6 +264,12 @@ export function createIsland(game, island) {
         game.toast('YOU CAN RIDE SPARKLE! PRESS U');
         game.save();
       });
+      return;
+    }
+    if (thing.herd) {
+      herd.splice(herd.indexOf(thing.herd), 1);
+      game.riding = true;
+      game.toast('YEEHAW! PRESS U TO HOP OFF');
       return;
     }
     if (!thing.door && !thing.person && !thing.spot) return;
@@ -296,31 +345,70 @@ export function createIsland(game, island) {
       if (input.up()) dy -= 1;
       if (input.down()) dy += 1;
       blob.moving = dx !== 0 || dy !== 0;
+      const fun = game.funMode;
+      // In the air (jumping), you can go over trees, rocks and lava, but not the sea
+      const inAir = blob.z > 0;
+      const stuck = !fun && blob.z === 0 && blocked(blob.x, blob.y); // (like after FUN MODE is turned off over the sea)
+      const canGo = (x, y) => {
+        if (fun || stuck) return x > 3 && x < MAP_W - 3 && y > 8 && y < MAP_H - 2; // FUN MODE: fly anywhere!
+        return inAir ? !(coast(x, y) >= 0 && !onBridge(x, y)) : !blocked(x, y);
+      };
       if (blob.moving) {
         const len = Math.hypot(dx, dy);
-        const speed = game.riding ? UNICORN_SPEED : WALK_SPEED;
+        const speed = fun ? (game.riding ? FUN_UNICORN_SPEED : FUN_SPEED) : game.riding ? UNICORN_SPEED : WALK_SPEED;
         const nx = blob.x + (dx / len) * speed * dt;
         const ny = blob.y + (dy / len) * speed * dt;
-        if (!blocked(nx, blob.y)) blob.x = nx;
-        if (!blocked(blob.x, ny)) blob.y = ny;
+        if (canGo(nx, blob.y)) blob.x = nx;
+        if (canGo(blob.x, ny)) blob.y = ny;
         if (dx !== 0) blob.facing = dx;
         blob.anim += dt * 12;
       }
 
-      // U = hop on or off the unicorn (once you've found it)
-      if (game.unicorn && input.justPressed('KeyU')) {
+      // Jumping (only on the unicorn)
+      if (blob.z > 0 || blob.vz > 0) {
+        blob.z += blob.vz * dt;
+        blob.vz -= GRAVITY * dt;
+        if (blob.z <= 0) {
+          blob.z = 0;
+          blob.vz = 0;
+          // Landed on top of a tree or rock? Bounce again!
+          if (!fun && blocked(blob.x, blob.y)) blob.vz = JUMP * 0.5;
+        }
+      }
+
+      // U = hop on or off the unicorn (once you've found it, or any time in FUN MODE)
+      if ((game.unicorn || fun) && input.justPressed('KeyU') && blob.z === 0) {
         game.riding = !game.riding;
+        // In FUN MODE the unicorn stays here and wanders off when you hop off
+        if (!game.riding && fun && herd) herd.push({ x: blob.x + 14, y: blob.y, dx: 0, dy: 0, turn: 1, facing: blob.facing, t: 0 });
         game.save();
       }
 
-      // Walked to the end of a bridge? Off to the next island!
-      for (const b of bridges) {
-        const atEnd = (b.dx > 0 && blob.x > MAP_W - 10) || (b.dx < 0 && blob.x < 10) || (b.dy > 0 && blob.y > MAP_H - 6) || (b.dy < 0 && blob.y < 16);
-        if (atEnd && onBridge(blob.x, blob.y) && !leaving) {
-          leaving = true;
-          game.crossTo(b.to);
-          return;
+      // FUN MODE animals
+      if (fun) {
+        if (!herd) makeAnimals();
+        for (const u of herd) wander(u, 30, dt);
+        for (const b of bunnies) {
+          // Bunnies run away if you come too close!
+          const d = Math.hypot(b.x - blob.x, b.y - blob.y);
+          if (d < 40 && b.turn > 0.3) {
+            b.dx = (b.x - blob.x) / d;
+            b.dy = (b.y - blob.y) / d;
+            b.facing = Math.sign(b.dx) || 1;
+            b.turn = 0.3;
+          }
+          wander(b, d < 40 ? 70 : 35, dt);
         }
+      }
+
+      // Reached the edge of the map? Off to the next island!
+      // (Normally only at the end of a bridge. In FUN MODE you can fly over the sea anywhere.)
+      const edge = blob.x > MAP_W - 10 ? 'right' : blob.x < 10 ? 'left' : blob.y > MAP_H - 6 ? 'down' : blob.y < 16 ? 'up' : null;
+      const next = edge && WORLD[island.id]?.[edge];
+      if (next && !leaving && (fun || onBridge(blob.x, blob.y))) {
+        leaving = true;
+        game.crossTo(next);
+        return;
       }
 
       // Picking up lost things
@@ -334,7 +422,10 @@ export function createIsland(game, island) {
       }
 
       const thing = nearbyThing();
-      if (thing && input.justPressed('Space')) interact(thing);
+      if (input.justPressed('Space')) {
+        if (thing && (thing.door || thing.person || thing.spot || thing.unicorn || thing.herd)) interact(thing);
+        else if (game.riding && blob.z === 0) blob.vz = JUMP; // JUMP!
+      }
     },
 
     draw(ctx) {
@@ -375,32 +466,45 @@ export function createIsland(game, island) {
       const drawList = [
         ...shownPeople().map((p) => ({
           y: p.y,
-          draw: () => drawCharacter(ctx, p.sprite, p.x, p.y, { flip: true, bounce: (Math.sin(time * 4 + p.x) + 1) / 4, crown: p.challenge && !game.medals[p.challenge], hat: p.hat }),
+          draw: () => drawCharacter(ctx, p.sprite, p.x, p.y, { flip: true, bounce: (Math.sin(time * 4 + p.x) + 1) / 4, crown: p.challenge && !game.medals[p.challenge], hat: game.funMode ? 'party' : p.hat }),
         })),
         {
           y: blob.y,
           draw: () => {
             const b = blob.moving ? Math.abs(Math.sin(blob.anim)) : (Math.sin(time * 3) + 1) / 8;
+            // How high up are you? (jumping, or flying in FUN MODE)
+            const fly = game.funMode ? 8 + Math.round(Math.sin(time * 3) * 2) : 0;
+            const up = Math.round(blob.z) + fly;
+            // Rainbow trail (on the unicorn, or always in FUN MODE)
+            if (blob.moving && (game.riding || game.funMode)) {
+              RAINBOW.forEach((c, i) => {
+                ctx.fillStyle = c;
+                ctx.fillRect(Math.round(blob.x - blob.facing * 14 - blob.facing * ((time * 40) % 8)) - 3, Math.round(blob.y - 14 + i - up), 6, 1);
+              });
+            }
             if (game.riding) {
-              // Riding SPARKLE! (with a little rainbow trail when running)
-              const gallop = blob.moving ? Math.round(Math.abs(Math.sin(blob.anim * 0.8)) * 2) : 0;
-              if (blob.moving) {
-                const colors = ['#ff6b6b', '#ffa94d', '#ffe066', '#69db7c', '#4dabf7', '#b197fc'];
-                colors.forEach((c, i) => {
-                  ctx.fillStyle = c;
-                  ctx.fillRect(Math.round(blob.x - blob.facing * 14 - blob.facing * ((time * 40) % 8)), Math.round(blob.y - 14 + i), 6, 1);
-                });
-              }
-              drawShadow(ctx, blob.x, blob.y, 20);
+              const gallop = blob.moving && up === 0 ? Math.round(Math.abs(Math.sin(blob.anim * 0.8)) * 2) : 0;
+              drawShadow(ctx, blob.x, blob.y, up ? 14 : 20);
               // You sit behind the head, so draw yourself first and the unicorn on top
-              drawCharacter(ctx, PLAYER, blob.x - blob.facing * 5, blob.y - 6 - gallop, { flip: blob.facing < 0, shadow: false });
-              drawSprite(ctx, UNICORN, blob.x, blob.y - gallop, { flip: blob.facing < 0 });
+              drawCharacter(ctx, PLAYER, blob.x - blob.facing * 5, blob.y - 6 - gallop - up, { flip: blob.facing < 0, shadow: false });
+              drawSprite(ctx, UNICORN, blob.x, blob.y - gallop - up, { flip: blob.facing < 0 });
             } else {
-              drawCharacter(ctx, PLAYER, blob.x, blob.y, { flip: blob.facing < 0, bounce: b, hop: blob.moving ? b * 3 : 0 });
+              drawCharacter(ctx, PLAYER, blob.x, blob.y, { flip: blob.facing < 0, bounce: b, hop: (blob.moving ? b * 3 : 0) + up });
             }
           },
         },
       ];
+      if (game.funMode && herd) {
+        for (const u of herd) drawList.push({ y: u.y, draw: () => {
+          drawShadow(ctx, u.x, u.y, 18);
+          drawSprite(ctx, UNICORN, u.x, u.y - (u.dx || u.dy ? Math.round(Math.abs(Math.sin(u.t * 8))) : 0), { flip: u.facing < 0 });
+        } });
+        for (const b of bunnies) drawList.push({ y: b.y, draw: () => {
+          const hop = b.dx || b.dy ? Math.round(Math.abs(Math.sin(b.t * 10)) * 4) : 0;
+          drawShadow(ctx, b.x, b.y, 8);
+          drawSprite(ctx, b.brown ? BUNNY_BROWN : BUNNY, b.x, b.y - hop, { flip: b.facing < 0 });
+        } });
+      }
       drawList.sort((a, b) => a.y - b.y).forEach((d) => d.draw());
 
       if (island.animate) island.animate(ctx, time, VIEW);
@@ -409,6 +513,16 @@ export function createIsland(game, island) {
       ctx.restore();
       if (island.animateScreen) island.animateScreen(ctx, time, VIEW);
 
+      // FUN MODE: confetti falling everywhere!
+      if (game.funMode && confetti) {
+        for (const c of confetti) {
+          const x = Math.round((c.x + Math.sin(time * 2 + c.speed) * 6) % VIEW.width);
+          const y = Math.round((c.y + time * c.speed) % (VIEW.height + 10)) - 5;
+          ctx.fillStyle = c.color;
+          ctx.fillRect(x, y, 2, Math.floor(time * 6 + c.speed) % 2 ? 2 : 1);
+        }
+      }
+
       // Screen text
       drawText(ctx, island.name, 6, 6, { color: island.hudColor });
       if (game.team) {
@@ -416,6 +530,9 @@ export function createIsland(game, island) {
         ctx.fillStyle = t.color;
         ctx.fillRect(6, 18, 7, 7);
         drawText(ctx, `TEAM ${t.name}`, 16, 18, { color: t.color });
+      }
+      if (game.funMode) {
+        'FUN MODE!'.split('').forEach((ch, i) => drawText(ctx, ch, 6 + i * 8, 42, { color: RAINBOW[(i + Math.floor(time * 8)) % 6] }));
       }
       const goal = storyGoal(game);
       if (goal) drawText(ctx, goal, 6, 30, { color: '#ff922b' });

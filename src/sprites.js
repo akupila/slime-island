@@ -324,6 +324,28 @@ function outlined(sprite, color) {
   return c;
 }
 
+// --- A bunny (FUN MODE has lots of them!) ---
+export const BUNNY = makeSprite([
+  '.p.p....',
+  '.p.p....',
+  '.wwww...',
+  'wkwkw...',
+  'wwpww..w',
+  '.wwwwwww',
+  '.wwwwww.',
+  '.w.w.ww.',
+], { w: '#f8f0e3', p: '#ffa8c5', k: '#222' });
+export const BUNNY_BROWN = makeSprite([
+  '.p.p....',
+  '.p.p....',
+  '.bbbb...',
+  'bkbkb...',
+  'bbpbb..w',
+  '.bbbbbbb',
+  '.bbbbbb.',
+  '.b.b.bb.',
+], { b: '#b07a4a', p: '#ffa8c5', k: '#222', w: '#fff' });
+
 // --- Player 2: a pink blob (for 2-player games) ---
 export const PLAYER2 = makeFriend({ body: '#ff70c0', light: '#ffd1ec', dark: '#e0459c', outline: '#6b0f45' }, (g) => {
   dots(g, '#000', [[5, 6], [5, 7], [11, 6], [11, 7]]);
@@ -351,6 +373,7 @@ export const ITEMS = {
 
 // --- Hats you can wear (from the hat shop in Blob City) ---
 export const HATS = {
+  party: { name: 'PARTY HAT', unlock: (game) => game.funMode, sprite: makeSprite(['...y....', '...p....', '..pbp...', '..ppp...', '.pyppp..', '.ppppb..', 'pbpppppp'], { p: '#f783ac', b: '#4dabf7', y: '#ffd43b' }) },
   cap: { name: 'CAP', sprite: makeSprite(['..rrrr....', '.rrrrrr...', '.rrrrrrrrr'], { r: '#1c7ed6' }) },
   tophat: { name: 'TOP HAT', sprite: makeSprite(['..kkkk..', '..kkkk..', '..kkkk..', '..rrrr..', '..kkkk..', 'kkkkkkkk'], { k: '#222', r: '#c92a2a' }) },
   wizard: { name: 'WIZARD HAT', sprite: makeSprite(['....p....', '...ppp...', '...pyp...', '..ppppp..', '..ppppp..', '.pppyppp.', '.ppppppp.', 'ppppppppp'], { p: '#5f3dc4', y: '#ffd43b' }) },

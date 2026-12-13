@@ -94,6 +94,7 @@ const game = {
   items: saved.items || {}, // lost things you found for people (see helpers.js)
   unicorn: saved.unicorn || false, // found SPARKLE the unicorn?
   riding: saved.riding || false, // riding the unicorn right now?
+  funMode: saved.funMode || false, // FUN MODE: unicorns, bunnies, flying, confetti and easy sports!
   hat: saved.hat || null,
   story: saved.story || 0, // see story.js
   difficulty: saved.difficulty || 'normal', // easy, normal or hard
@@ -107,8 +108,8 @@ const game = {
   save() {
     localStorage.setItem('medals', JSON.stringify(this.medals));
     localStorage.setItem('trophies', JSON.stringify(this.trophies));
-    const { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, hat, story, difficulty, storyOn } = this;
-    localStorage.setItem('progress', JSON.stringify({ team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, hat, story, difficulty, storyOn }));
+    const { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, funMode, hat, story, difficulty, storyOn } = this;
+    localStorage.setItem('progress', JSON.stringify({ team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, funMode, hat, story, difficulty, storyOn }));
   },
 
   toast(text) {
@@ -264,6 +265,7 @@ if (params.get('menu')) openMenu(); // ?menu=1 opens the menu
 if (params.get('ending')) game.scene = createEnding(() => game.backTo(null)); // ?ending=1
 if (params.get('at')) game.scene.standAtDoor?.(params.get('at'));
 if (params.get('ride')) game.unicorn = game.riding = true; // ?ride=1 rides the unicorn
+if (params.get('fun')) game.funMode = true; // ?fun=1 turns on FUN MODE
 if (params.get('unicorn')) game.scene.goToSecret?.(); // ?island=mountain&unicorn=1 stands near the unicorn
 if (params.get('from')) game.scene.arrive?.(params.get('from')); // ?island=slime&from=city stands at the bridge from Blob City
 
@@ -276,6 +278,7 @@ function openMenu(index = 0) {
     { label: `MUSIC: ${isMuted() ? 'OFF' : 'ON'}`, value: 'music' },
     { label: `LEVEL: ${level}`, value: 'difficulty' },
     { label: `STORY: ${game.storyOn ? 'ON' : 'OFF'}`, value: 'story' },
+    { label: `FUN MODE: ${game.funMode ? 'ON' : 'OFF'}`, value: 'fun' },
     { label: 'RESET PROGRESS', value: 'reset' },
   ], (choice) => {
     game.menu = null;
@@ -307,6 +310,12 @@ function openMenu(index = 0) {
         if (pick === 'back') openMenu(1);
         else game.startVersus(pick);
       });
+    } else if (choice === 'fun') {
+      game.funMode = !game.funMode;
+      if (!game.funMode && !game.unicorn) game.riding = false; // the herd unicorn stays in FUN MODE
+      game.toast(game.funMode ? 'FUN MODE! FLY, RIDE UNICORNS, PARTY!' : 'FUN MODE OFF');
+      game.save();
+      openMenu(5);
     } else if (choice === 'reset') {
       game.menu = createMenu('RESET ALL?', [
         { label: 'NO, GO BACK', value: 'no' },
@@ -318,7 +327,7 @@ function openMenu(index = 0) {
           for (const key of ['medals', 'trophies', 'progress']) localStorage.removeItem(key);
           location.href = location.pathname;
         } else {
-          openMenu(5);
+          openMenu(6);
         }
       });
     }
