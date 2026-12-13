@@ -325,7 +325,7 @@ function outlined(sprite, color) {
 }
 
 // --- A bunny (FUN MODE has lots of them!) ---
-export const BUNNY = makeSprite([
+export const BUNNY = outlined(makeSprite([
   '.p.p....',
   '.p.p....',
   '.wwww...',
@@ -334,8 +334,8 @@ export const BUNNY = makeSprite([
   '.wwwwwww',
   '.wwwwww.',
   '.w.w.ww.',
-], { w: '#f8f0e3', p: '#ffa8c5', k: '#222' });
-export const BUNNY_BROWN = makeSprite([
+], { w: '#f8f0e3', p: '#ffa8c5', k: '#222' }), '#3b2f3f');
+export const BUNNY_BROWN = outlined(makeSprite([
   '.p.p....',
   '.p.p....',
   '.bbbb...',
@@ -344,7 +344,41 @@ export const BUNNY_BROWN = makeSprite([
   '.bbbbbbb',
   '.bbbbbb.',
   '.b.b.bb.',
-], { b: '#b07a4a', p: '#ffa8c5', k: '#222', w: '#fff' });
+], { b: '#b07a4a', p: '#ffa8c5', k: '#222', w: '#fff' }), '#3b2f3f');
+
+// --- More FUN MODE animals: dogs, kittens and pigeons ---
+const DOG_ROWS = [
+  '.......dd..',
+  '......bbbb.',
+  't.....bkbbk',
+  '.t....bbbb.',
+  '.bbbbbbbb..',
+  '.bbbbbbb...',
+  '.b.b..b.b..',
+  '.b.b..b.b..',
+];
+export const DOG = outlined(makeSprite(DOG_ROWS, { b: '#c68642', d: '#7a4a24', k: '#222', t: '#c68642' }), '#3b2f3f');
+export const DOG_SPOTTY = outlined(makeSprite(DOG_ROWS, { b: '#f1f3f5', d: '#222', k: '#222', t: '#f1f3f5' }), '#3b2f3f');
+const KITTEN_ROWS = [
+  '.....o.o.',
+  '.....ooo.',
+  't....kok.',
+  '.t...opo.',
+  '.ooooooo.',
+  '.ooooooo.',
+  '.o.o.o.o.',
+];
+export const KITTEN = outlined(makeSprite(KITTEN_ROWS, { o: '#ffa94d', k: '#222', p: '#ff8787', t: '#ffa94d' }), '#3b2f3f');
+export const KITTEN_GREY = outlined(makeSprite(KITTEN_ROWS, { o: '#adb5bd', k: '#222', p: '#ff8787', t: '#adb5bd' }), '#3b2f3f');
+export const PIGEON = outlined(makeSprite([
+  '.....gg.',
+  '....gkgy',
+  '....nn..',
+  '.gggggg.',
+  'gggwwgg.',
+  '.gggggg.',
+  '...y.y..',
+], { g: '#8d99ae', n: '#6a9c78', w: '#ced4da', y: '#f08c00', k: '#222' }), '#3b2f3f');
 
 // --- Player 2: a pink blob (for 2-player games) ---
 export const PLAYER2 = makeFriend({ body: '#ff70c0', light: '#ffd1ec', dark: '#e0459c', outline: '#6b0f45' }, (g) => {

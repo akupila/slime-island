@@ -1,6 +1,6 @@
 // An island you can walk around on: talk to characters, start challenges, and cross bridges to other islands.
 import { input } from '../input.js';
-import { PLAYER, MEDAL, GEM, ITEMS, UNICORN, PINE, BUNNY, BUNNY_BROWN, drawCharacter } from '../sprites.js';
+import { PLAYER, MEDAL, GEM, ITEMS, UNICORN, PINE, BUNNY, BUNNY_BROWN, DOG, DOG_SPOTTY, KITTEN, KITTEN_GREY, PIGEON, drawCharacter } from '../sprites.js';
 import { TEAMS, captainTalk } from '../teams.js';
 import { HELPERS, helperTalk } from '../helpers.js';
 import { storyGoal } from '../story.js';
@@ -197,7 +197,9 @@ export function createIsland(game, island) {
     };
     const animal = () => ({ ...landSpot(), dx: 0, dy: 0, turn: 0, facing: 1, t: r() * 5 });
     herd = Array.from({ length: 8 }, animal);
-    bunnies = Array.from({ length: 18 }, () => ({ ...animal(), brown: r() < 0.4 }));
+    // Bunnies, dogs, kittens and pigeons
+    const make = (kind, n) => Array.from({ length: n }, () => ({ ...animal(), kind, alt: r() < 0.4, z: 0 }));
+    bunnies = [...make('bunny', 14), ...make('dog', 4), ...make('kitten', 6), ...make('pigeon', 10)];
     confetti = Array.from({ length: 50 }, () => ({ x: r() * 600, y: r() * 260, speed: 15 + r() * 25, color: RAINBOW[Math.floor(r() * 6)] }));
   }
   function wander(a, speed, dt) {
@@ -389,15 +391,51 @@ export function createIsland(game, island) {
         if (!herd) makeAnimals();
         for (const u of herd) wander(u, 30, dt);
         for (const b of bunnies) {
-          // Bunnies run away if you come too close!
-          const d = Math.hypot(b.x - blob.x, b.y - blob.y);
-          if (d < 40 && b.turn > 0.3) {
-            b.dx = (b.x - blob.x) / d;
-            b.dy = (b.y - blob.y) / d;
-            b.facing = Math.sign(b.dx) || 1;
-            b.turn = 0.3;
+          const d = Math.hypot(b.x - blob.x, b.y - blob.y) || 1;
+          if (b.kind === 'bunny') {
+            // Bunnies run away if you come too close!
+            if (d < 40 && b.turn > 0.3) {
+              b.dx = (b.x - blob.x) / d;
+              b.dy = (b.y - blob.y) / d;
+              b.facing = Math.sign(b.dx) || 1;
+              b.turn = 0.3;
+            }
+            wander(b, d < 40 ? 70 : 35, dt);
+          } else if (b.kind === 'dog') {
+            // Dogs follow you around like pets!
+            b.t += dt;
+            if (d < 160 && d > 26) {
+              const sp = Math.min(game.riding ? 160 : 110, d * 2);
+              const nx = b.x + ((blob.x - b.x) / d) * sp * dt, ny = b.y + ((blob.y - b.y) / d) * sp * dt;
+              if (game.funMode || !blocked(nx, ny)) { b.x = nx; b.y = ny; }
+              b.facing = blob.x > b.x ? 1 : -1;
+              b.dx = 1; // (so it bounces while running)
+            } else if (d <= 26) {
+              b.dx = 0; b.dy = 0;
+              b.facing = blob.x > b.x ? 1 : -1;
+            } else wander(b, 30, dt);
+          } else if (b.kind === 'kitten') {
+            wander(b, 18, dt);
+            b.love = d < 28; // a heart pops up when you visit
+          } else if (b.kind === 'pigeon') {
+            // Pigeons peck the ground... and fly away if you come close!
+            if (d < 36 && b.z === 0) {
+              b.flyX = (b.x - blob.x) / d;
+              b.flyY = (b.y - blob.y) / d;
+              b.facing = Math.sign(b.flyX) || 1;
+              b.flying = 1.4;
+            }
+            if (b.flying > 0) {
+              b.flying -= dt;
+              b.t += dt;
+              b.z = Math.min(40, b.z + 60 * dt);
+              b.x = Math.max(20, Math.min(MAP_W - 20, b.x + b.flyX * 110 * dt));
+              b.y = Math.max(20, Math.min(MAP_H - 20, b.y + b.flyY * 110 * dt));
+            } else if (b.z > 0) {
+              b.z = Math.max(0, b.z - 50 * dt); // landing
+              b.t += dt;
+            } else wander(b, 12, dt);
           }
-          wander(b, d < 40 ? 70 : 35, dt);
         }
       }
 
@@ -499,10 +537,34 @@ export function createIsland(game, island) {
           drawShadow(ctx, u.x, u.y, 18);
           drawSprite(ctx, UNICORN, u.x, u.y - (u.dx || u.dy ? Math.round(Math.abs(Math.sin(u.t * 8))) : 0), { flip: u.facing < 0 });
         } });
+        const SPRITES = { bunny: [BUNNY, BUNNY_BROWN], dog: [DOG, DOG_SPOTTY], kitten: [KITTEN, KITTEN_GREY], pigeon: [PIGEON, PIGEON] };
         for (const b of bunnies) drawList.push({ y: b.y, draw: () => {
-          const hop = b.dx || b.dy ? Math.round(Math.abs(Math.sin(b.t * 10)) * 4) : 0;
-          drawShadow(ctx, b.x, b.y, 8);
-          drawSprite(ctx, b.brown ? BUNNY_BROWN : BUNNY, b.x, b.y - hop, { flip: b.facing < 0 });
+          const moving = b.dx || b.dy;
+          const hop = b.kind === 'bunny' && moving ? Math.round(Math.abs(Math.sin(b.t * 10)) * 4)
+            : b.kind === 'dog' && moving ? Math.round(Math.abs(Math.sin(b.t * 14)) * 2)
+            : b.kind === 'pigeon' && !b.z ? Math.round(Math.abs(Math.sin(b.t * 6))) : 0; // pigeons bob their heads
+          const sprite = SPRITES[b.kind][b.alt ? 1 : 0];
+          drawShadow(ctx, b.x, b.y, b.z ? 5 : 8);
+          drawSprite(ctx, sprite, b.x, b.y - hop - Math.round(b.z), { flip: b.facing < 0 });
+          if (b.kind === 'pigeon' && b.z > 0) {
+            // Flapping wings
+            const up = Math.floor(b.t * 12) % 2;
+            ctx.fillStyle = '#ced4da';
+            ctx.fillRect(Math.round(b.x) - 4, Math.round(b.y - b.z) - 6 - up * 3, 4, 1 + up);
+            ctx.fillRect(Math.round(b.x), Math.round(b.y - b.z) - 6 - up * 3, 4, 1 + up);
+          }
+          if (b.kind === 'kitten' && b.love) {
+            // A little pixel heart
+            const hx = Math.round(b.x) - 3, hy = Math.round(b.y) - 18 - Math.round(Math.abs(Math.sin(time * 3)) * 2);
+            ctx.fillStyle = '#ff6b9d';
+            ctx.fillRect(hx, hy, 2, 2); ctx.fillRect(hx + 3, hy, 2, 2);
+            ctx.fillRect(hx, hy + 1, 5, 2); ctx.fillRect(hx + 1, hy + 3, 3, 1); ctx.fillRect(hx + 2, hy + 4, 1, 1);
+          }
+          if (b.kind === 'dog' && !moving && Math.floor(time * 6) % 2) {
+            // Wagging tail
+            ctx.fillStyle = b.alt ? '#f1f3f5' : '#c68642';
+            ctx.fillRect(Math.round(b.x) - b.facing * 6 - 1, Math.round(b.y) - 8, 2, 1);
+          }
         } });
       }
       drawList.sort((a, b) => a.y - b.y).forEach((d) => d.draw());
