@@ -373,7 +373,7 @@ const city = {
         : ['Welcome to BLOB CITY!', "I'm MAX, the Basketball Champion!", 'Hold SPACE to power up, let go to shoot. You get 10 shots. Beat my score!'],
     },
     // The robot from the story (only here until you beat him)
-    { name: 'BOLTZ', sprite: BOLTZ, x: CX + 70, y: CY - 50, visible: (game) => game.story === 1 || game.story === 2, talk: (game) => boltzTalk(game) },
+    { name: 'BOLTZ', sprite: BOLTZ, x: CX + 70, y: CY - 50, visible: (game) => game.storyOn && (game.story === 1 || game.story === 2), talk: (game) => boltzTalk(game) },
   ],
   decorate({ g, rand, coast, freeSpot, addSolid }) {
     // Pavement lines

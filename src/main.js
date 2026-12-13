@@ -75,6 +75,7 @@ const game = {
   hat: saved.hat || null,
   story: saved.story || 0, // see story.js
   difficulty: saved.difficulty || 'normal', // easy, normal or hard
+  storyOn: saved.storyOn ?? true, // story mode: ON = Boltz and the story, OFF = just islands and sports
   menu: null, // the pause menu, when it's open
   current: 'slime',
   scene: null,
@@ -84,8 +85,8 @@ const game = {
   save() {
     localStorage.setItem('medals', JSON.stringify(this.medals));
     localStorage.setItem('trophies', JSON.stringify(this.trophies));
-    const { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, hat, story, difficulty } = this;
-    localStorage.setItem('progress', JSON.stringify({ team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, hat, story, difficulty }));
+    const { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, hat, story, difficulty, storyOn } = this;
+    localStorage.setItem('progress', JSON.stringify({ team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, hat, story, difficulty, storyOn }));
   },
 
   toast(text) {
@@ -192,9 +193,10 @@ if (!game.team) {
     game.teamPoints = 100;
     game.save();
     game.toast(`WELCOME TO TEAM ${TEAMS[team].name}!`);
-    game.startStory();
+    if (game.storyOn) game.startStory();
+    else game.scene = getIsland('slime');
   });
-} else if (game.story === 0) {
+} else if (game.story === 0 && game.storyOn) {
   game.startStory();
 }
 
@@ -219,6 +221,7 @@ if (params.get('island') && ISLANDS[params.get('island')]) {
 if (params.get('play')) game.startChallenge(params.get('play'));
 if (params.get('go')) game.enter(params.get('go'));
 if (params.get('boss')) game.startBoss(); // ?boss=1
+if (params.get('menu')) openMenu(); // ?menu=1 opens the menu
 if (params.get('ending')) game.scene = createEnding(() => game.backTo(null)); // ?ending=1
 if (params.get('at')) game.scene.standAtDoor?.(params.get('at'));
 
@@ -229,6 +232,7 @@ function openMenu(index = 0) {
     { label: 'KEEP PLAYING', value: 'resume' },
     { label: `MUSIC: ${isMuted() ? 'OFF' : 'ON'}`, value: 'music' },
     { label: `LEVEL: ${level}`, value: 'difficulty' },
+    { label: `STORY: ${game.storyOn ? 'ON' : 'OFF'}`, value: 'story' },
     { label: 'RESET PROGRESS', value: 'reset' },
   ], (choice) => {
     game.menu = null;
@@ -240,6 +244,12 @@ function openMenu(index = 0) {
       game.difficulty = ids[(ids.indexOf(game.difficulty) + 1) % ids.length];
       game.save();
       openMenu(2);
+    } else if (choice === 'story') {
+      game.storyOn = !game.storyOn;
+      game.save();
+      // Turning the story on for the first time? Play the intro!
+      if (game.storyOn && game.story === 0) game.startStory();
+      else openMenu(3);
     } else if (choice === 'reset') {
       game.menu = createMenu('RESET ALL?', [
         { label: 'NO, GO BACK', value: 'no' },
@@ -251,7 +261,7 @@ function openMenu(index = 0) {
           for (const key of ['medals', 'trophies', 'progress']) localStorage.removeItem(key);
           location.href = location.pathname;
         } else {
-          openMenu(3);
+          openMenu(4);
         }
       });
     }

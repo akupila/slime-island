@@ -15,6 +15,7 @@ const medalCount = (game) => Object.values(game.medals).filter(Boolean).length;
 
 // The goal shown at the top of the screen
 export function storyGoal(game) {
+  if (!game.storyOn) return null;
   if (game.story === 1) return 'STORY: FIND THE ROBOT IN BLOB CITY';
   if (game.story === 2) {
     const n = medalCount(game);
