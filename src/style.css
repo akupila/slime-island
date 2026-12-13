@@ -1,0 +1,13 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #1b1b2f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+canvas {
+  background: #2e2e4d;
+  border-radius: 8px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
