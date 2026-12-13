@@ -195,14 +195,14 @@ export function createRace(game, onFinish) {
 
       // Progress bar at the top
       ctx.fillStyle = '#1d2b53';
-      ctx.fillRect(40, 12, 240, 4);
-      const pos = (r) => 40 + Math.round(236 * Math.min(1, r.x / TRACK));
+      ctx.fillRect(40, 12, VIEW.width - 80, 4);
+      const pos = (r) => 40 + Math.round((VIEW.width - 84) * Math.min(1, r.x / TRACK));
       ctx.fillStyle = '#9b5de5';
       ctx.fillRect(pos(champ), 8, 4, 12);
       ctx.fillStyle = '#2ecc40';
       ctx.fillRect(pos(you), 8, 4, 12);
       drawText(ctx, 'START', 40, 24, { color: '#ccc' });
-      drawText(ctx, 'END', 280, 24, { align: 'right', color: '#ccc' });
+      drawText(ctx, 'END', VIEW.width - 40, 24, { align: 'right', color: '#ccc' });
 
       // Big text in the middle
       if (phase === 'countdown') {

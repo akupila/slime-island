@@ -1,6 +1,6 @@
 // Speech boxes, like in an RPG. Press SPACE to go to the next line.
 import { input } from './input.js';
-import { drawText } from './pixel.js';
+import { drawText, VIEW } from './pixel.js';
 
 const MAX_CHARS = 34; // how many letters fit on one line
 
@@ -45,7 +45,8 @@ export function updateDialog(d, dt) {
 
 export function drawDialog(ctx, d) {
   if (d.done) return;
-  const x = 8, y = 168, w = 304, h = 64;
+  const w = Math.min(VIEW.width - 16, 400), h = 64;
+  const x = Math.round((VIEW.width - w) / 2), y = 168;
   // Box with a double border
   ctx.fillStyle = '#fff';
   ctx.fillRect(x, y, w, h);
@@ -99,7 +100,7 @@ export function updateMenu(m, dt) {
 export function drawMenu(ctx, m) {
   if (m.done) return;
   const w = 180, h = 26 + m.options.length * 14;
-  const x = 320 - w - 8, y = 240 - h - 8;
+  const x = VIEW.width - w - 8, y = VIEW.height - h - 8;
   ctx.fillStyle = '#fff';
   ctx.fillRect(x, y, w, h);
   ctx.fillStyle = '#29adff';

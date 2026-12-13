@@ -1,15 +1,13 @@
 html, body {
   margin: 0;
   height: 100%;
-  background: #111;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  overflow: hidden;
+  background: #000;
 }
 canvas {
-  /* The game is drawn tiny (320 x 240) and blown up here. "pixelated" keeps the pixels sharp. */
-  width: min(960px, 96vw, calc(96vh * 4 / 3));
+  /* The game is drawn tiny and blown up to fill the window. "pixelated" keeps the pixels sharp. */
+  display: block;
+  width: 100vw;
+  height: 100vh;
   image-rendering: pixelated;
-  border: 4px solid #fff;
-  border-radius: 4px;
 }

@@ -8,9 +8,22 @@ import { createRace } from './scenes/race.js';
 import { createRocks } from './scenes/rocks.js';
 import { createSail } from './scenes/sail.js';
 
+import { VIEW } from './pixel.js';
+
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
-ctx.imageSmoothingEnabled = false;
+
+// Make the game fill the whole browser window.
+// It's always 240 pixels tall; the width depends on the window's shape.
+function resize() {
+  const shape = window.innerWidth / window.innerHeight;
+  VIEW.width = Math.max(240, Math.min(560, Math.round(VIEW.height * shape)));
+  canvas.width = VIEW.width;
+  canvas.height = VIEW.height;
+  ctx.imageSmoothingEnabled = false;
+}
+resize();
+window.addEventListener('resize', resize);
 
 const islandScenes = {}; // each island is only built the first time you visit it
 function getIsland(id) {
@@ -66,6 +79,11 @@ if (params.get('play')) game.startChallenge(params.get('play'));
 window.addEventListener('keydown', (e) => {
   startMusic();
   if (e.code === 'KeyM') toggleMusic();
+  // F = real fullscreen (press Esc to leave)
+  if (e.code === 'KeyF') {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen();
+  }
 });
 
 // Wait for the pixel font before drawing text

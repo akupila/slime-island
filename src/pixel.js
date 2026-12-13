@@ -1,6 +1,7 @@
 // Helpers for drawing crisp pixel art.
 
-// The game is drawn small (320 x 240) and then blown up 3x by the browser.
+// The game is drawn small (240 pixels tall) and then blown up to fill the browser window.
+// The width changes to match the window's shape (see resize() in main.js).
 export const VIEW = { width: 320, height: 240 };
 
 export function makeCanvas(w, h) {
