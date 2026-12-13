@@ -5,16 +5,16 @@ import { VIEW, drawText } from '../pixel.js';
 import { createDialog, updateDialog, drawDialog } from '../dialog.js';
 
 const GOO = 200; // the top of the slime river
-const SPEED = 90;
+const SPEED = 100;
 const JUMP = 270;
 const GRAVITY = 780;
-const STONY_TIME = 22; // seconds: beat this to win!
+const STONY_TIME = 30; // seconds: beat this to win!
 
 function makeRocks() {
   const rocks = [{ x: 0, w: 90, top: 164, kind: 'shore' }];
   let x = 90;
   for (let i = 0; i < 18; i++) {
-    x += 24 + Math.random() * 18; // the gap you have to jump
+    x += 20 + Math.random() * 14; // the gap you have to jump
     const w = 22 + Math.round(Math.random() * 16);
     const r = Math.random();
     const kind = i < 2 ? 'solid' : r < 0.35 ? 'sink' : r < 0.6 ? 'move' : 'solid';
@@ -31,7 +31,7 @@ const rockTop = (r) => r.top + (r.sink || 0);
 export function createRocks(game, onFinish) {
   const rocks = makeRocks();
   const finishShore = rocks[rocks.length - 1];
-  const you = { x: 40, y: 164, vy: 0, on: rocks[0], facing: 1, anim: 0 };
+  const you = { x: 40, y: 164, vy: 0, on: rocks[0], facing: 1, anim: 0, wantJump: 0, airTime: 0 };
   let safe = rocks[0]; // where you come back after falling in
   let phase = 'ready';
   let clock = 1.5;
@@ -60,7 +60,7 @@ export function createRocks(game, onFinish) {
       if (r.kind === 'sink') {
         if (you.on === r) {
           r.stoodFor += dt;
-          if (r.stoodFor > 0.5) r.sink += 22 * dt;
+          if (r.stoodFor > 1) r.sink += 14 * dt;
         } else {
           r.stoodFor = 0;
           r.sink = Math.max(0, r.sink - 12 * dt);
@@ -80,14 +80,22 @@ export function createRocks(game, onFinish) {
     }
     you.x = Math.max(6, you.x);
 
-    if (you.on && (input.justPressed('Space') || input.justPressed('ArrowUp') || input.justPressed('KeyW'))) {
+    // Helpers that make jumping feel nicer:
+    // - you can still jump a tiny moment after walking off a rock
+    // - pressing jump a tiny moment before landing still counts
+    if (input.justPressed('Space') || input.justPressed('ArrowUp') || input.justPressed('KeyW')) you.wantJump = 0.15;
+    you.wantJump -= dt;
+    you.airTime = you.on ? 0 : you.airTime + dt;
+    if (you.wantJump > 0 && (you.on || (you.airTime < 0.12 && you.vy >= 0))) {
       you.vy = -JUMP;
       you.on = null;
+      you.wantJump = 0;
+      you.airTime = 1;
     }
 
     if (you.on) {
       // Walked off the edge?
-      if (you.x + 4 < you.on.x || you.x - 4 > you.on.x + you.on.w) you.on = null;
+      if (you.x + 7 < you.on.x || you.x - 7 > you.on.x + you.on.w) you.on = null;
       else you.y = rockTop(you.on);
     }
 
@@ -98,7 +106,7 @@ export function createRocks(game, onFinish) {
       if (you.vy > 0) {
         for (const r of rocks) {
           const top = rockTop(r);
-          if (before <= top && you.y >= top && you.x + 4 > r.x && you.x - 4 < r.x + r.w && top < GOO) {
+          if (before <= top && you.y >= top && you.x + 7 > r.x && you.x - 7 < r.x + r.w && top < GOO) {
             you.y = top;
             you.vy = 0;
             you.on = r;
@@ -145,7 +153,7 @@ export function createRocks(game, onFinish) {
       if (!dialog && clock > 1.2) {
         const lines = won
           ? [`${timer.toFixed(1)} seconds?! That's faster than me!`, 'Respect, little blob. You are the new Rock Jumping Champion!', 'Take the ROCK MEDAL. You earned it!']
-          : [`${timer.toFixed(1)} seconds. Not bad... but my record is ${STONY_TIME} seconds.`, 'Tip: watch out for cracked rocks. They sink!', 'Come back and try again!'];
+          : [`${timer.toFixed(1)} seconds. Not bad... but my record is ${STONY_TIME} seconds.`, "Tip: don't stand still on the brown cracked rocks. They sink!", 'Come back and try again!'];
         dialog = createDialog('STONY', lines, () => onFinish(won));
       }
       if (dialog) updateDialog(dialog, dt);
