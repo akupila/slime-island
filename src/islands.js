@@ -1,6 +1,8 @@
 // All the islands! Each one has its own colors, decorations and characters.
 import { BIG_GOO, STONY, JELLY, FROSTY, EMBER, COCO, MAX, MUSHROOM, PINE, PALM, ROCK } from './sprites.js';
 import { pixelEllipse } from './pixel.js';
+import { TEAMS, captainTalk } from './teams.js';
+import { drawScoreboard, BOARD_W, BOARD_H } from './scoreboard.js';
 
 export const MAP_W = 1024;
 export const MAP_H = 768;
@@ -16,9 +18,36 @@ const SLIME_SPOTS = [
 
 const DOJO = { x: CX, y: CY - 160 }; // bottom-middle of the dojo building
 
+// Team bases: one clubhouse for each team, with the captain standing outside
+const BASES = [
+  { team: 'grape', x: CX - 330, y: CY + 40 },
+  { team: 'lime', x: CX - 200, y: CY + 130 },
+  { team: 'berry', x: CX + 200, y: CY + 130 },
+  { team: 'lemon', x: CX + 330, y: CY + 40 },
+];
+const BOARD = { x: CX - BOARD_W / 2, y: CY + 6 }; // the big team scoreboard
+
 const slime = {
   id: 'slime',
-  doors: [{ x: DOJO.x, y: DOJO.y + 2, label: 'ENTER DOJO', sign: 'DOJO', goes: 'dojo' }],
+  caveGlow: '#7dff8a',
+  doors: [
+    { x: DOJO.x, y: DOJO.y + 2, label: 'ENTER DOJO', sign: 'DOJO', goes: 'dojo' },
+    ...BASES.map((b) => {
+      const t = TEAMS[b.team];
+      return {
+        x: b.x, y: b.y + 2, label: `ENTER ${t.name} BASE`, sign: t.name, signY: 56, signColor: t.color, goes: `club:${b.team}`,
+        locked: (game) => (game.team !== b.team ? `TEAM ${t.name} BASE. Only team ${t.name} can go in!` : null),
+      };
+    }),
+  ],
+  keepClear: [{ x: CX, y: BOARD.y + 40, r: 80 }],
+  drawExtras(ctx, game, time) {
+    // Posts and the scoreboard
+    ctx.fillStyle = '#5e3818';
+    ctx.fillRect(Math.round(BOARD.x + 10), Math.round(BOARD.y + BOARD_H), 4, 14);
+    ctx.fillRect(Math.round(BOARD.x + BOARD_W - 14), Math.round(BOARD.y + BOARD_H), 4, 14);
+    drawScoreboard(ctx, game, BOARD.x, BOARD.y, time);
+  },
   name: 'SLIME ISLAND',
   hudColor: '#a6ffb0',
   size: 420,
@@ -42,6 +71,10 @@ const slime = {
         ? ['Yo, champ. Back for more hopping?', "Let's see if you can do it again!"]
         : ["Name's STONY. I'm the Rock Jumping Champion.", 'Hop across the slime river from rock to rock. Brown cracked rocks sink, so keep moving!', 'Use the ARROWS to move and SPACE to jump. Beat my time!'],
     },
+    ...BASES.map((b) => ({
+      name: TEAMS[b.team].captain, sprite: TEAMS[b.team].sprite, x: b.x + 42, y: b.y,
+      talk: (game) => captainTalk(game, b.team),
+    })),
     {
       name: 'JELLY', sprite: JELLY, x: SLIME_SPOTS[2].x + 34, y: SLIME_SPOTS[2].y - 2, challenge: 'dance',
       lines: (medals) => medals.dance
@@ -50,6 +83,11 @@ const slime = {
     },
   ],
   decorate({ g, rand, freeSpot, addSolid }) {
+    for (const b of BASES) {
+      drawClubhouse(g, b.x, b.y, TEAMS[b.team]);
+      addSolid((x, y) => Math.abs(x - b.x) < 32 && y > b.y - 42 && y < b.y + 4 && !(Math.abs(x - b.x) < 7 && y > b.y - 2));
+    }
+    addSolid((x, y) => x > BOARD.x - 4 && x < BOARD.x + BOARD_W + 4 && y > BOARD.y && y < BOARD.y + BOARD_H + 16);
     drawDojo(g);
     addSolid((x, y) => x > DOJO.x - 46 && x < DOJO.x + 46 && y > DOJO.y - 60 && y < DOJO.y + 4 && !(Math.abs(x - DOJO.x) < 8 && y > DOJO.y - 2));
     for (let i = 0; i < 18; i++) {
@@ -65,6 +103,40 @@ const slime = {
     }
   },
 };
+
+// A small clubhouse in the team's colors. (x, b) = bottom-middle
+function drawClubhouse(g, x, b, team) {
+  g.fillStyle = 'rgba(0,0,0,0.2)';
+  g.fillRect(x - 30, b - 2, 60, 5);
+  // Walls
+  g.fillStyle = '#3b2210';
+  g.fillRect(x - 27, b - 31, 54, 30);
+  g.fillStyle = team.light;
+  g.fillRect(x - 26, b - 30, 52, 28);
+  // Windows
+  g.fillStyle = '#3b2210';
+  g.fillRect(x - 21, b - 24, 10, 9);
+  g.fillRect(x + 11, b - 24, 10, 9);
+  g.fillStyle = '#a5d8ff';
+  g.fillRect(x - 20, b - 23, 8, 7);
+  g.fillRect(x + 12, b - 23, 8, 7);
+  // Door
+  g.fillStyle = '#3b2210';
+  g.fillRect(x - 6, b - 18, 12, 17);
+  g.fillStyle = '#ffd43b';
+  g.fillRect(x + 3, b - 10, 1, 2);
+  // Roof (a triangle made of rows)
+  for (let i = 0; i < 14; i++) {
+    const half = 32 - i * 2;
+    g.fillStyle = i === 0 ? '#3b2210' : team.color;
+    g.fillRect(x - half, b - 31 - i, half * 2, 1);
+  }
+  // Flag
+  g.fillStyle = '#5e3818';
+  g.fillRect(x + 1, b - 56, 1, 12);
+  g.fillStyle = team.color;
+  g.fillRect(x + 2, b - 56, 9, 6);
+}
 
 // The dojo building: paper walls, wooden beams, red pillars and a dark curvy roof
 function drawDojo(g) {
@@ -120,6 +192,8 @@ const snowy = {
   id: 'snowy',
   name: 'SNOWY ISLAND',
   hudColor: '#d0ebff',
+  caveRock: ['#dbe6f5', '#a9bcd6', '#ffffff'],
+  caveGlow: '#a5d8ff',
   size: 300,
   wobble: [0.06, 2, 0.05, 0],
   dockAngle: Math.PI / 2,
@@ -168,6 +242,8 @@ const volcano = {
   id: 'volcano',
   name: 'VOLCANO ISLAND',
   hudColor: '#ffa94d',
+  caveRock: ['#3a2a24', '#2a1a14', '#5a4034'],
+  caveGlow: '#ff922b',
   size: 300,
   wobble: [0.08, 1, 0.06, 3],
   dockAngle: Math.PI / 2 - 0.3,
@@ -241,6 +317,8 @@ const tropical = {
   id: 'tropical',
   name: 'TROPICAL ISLAND',
   hudColor: '#ffe066',
+  caveRock: ['#c2b280', '#a08f5f', '#e0d3a5'],
+  caveGlow: '#63e6be',
   size: 300,
   wobble: [0.1, 4, 0.04, 2],
   beachSize: 50,
@@ -279,6 +357,9 @@ const city = {
   id: 'city',
   name: 'BLOB CITY',
   hudColor: '#ced4da',
+  caveRock: ['#868e96', '#495057', '#adb5bd'],
+  caveGlow: '#ffd43b',
+  doors: [{ x: CX - 90, y: CY + 82, label: 'ENTER HAT SHOP', sign: 'HATS', signY: 62, signColor: '#ff70c0', goes: 'hats' }],
   size: 310,
   wobble: [0.02, 0, 0.02, 1],
   dockAngle: Math.PI / 2 + 0.45,
@@ -314,8 +395,12 @@ const city = {
         g.fillRect(x, y, 2, 1);
       }
     }
+    // The hat shop (a fixed building, so you can always find it)
+    const shop = { x1: CX - 120, x2: CX - 60, y1: CY + 34, y2: CY + 80 };
+    drawShop(g, CX - 90, CY + 80);
+    addSolid((px, py) => px > shop.x1 - 4 && px < shop.x2 + 4 && py > shop.y1 && py < shop.y2 + 3 && !(Math.abs(px - (CX - 90)) < 7 && py > CY + 78));
     // Buildings
-    const placed = [];
+    const placed = [shop];
     const colors = ['#e8590c', '#5c7cfa', '#f783ac', '#20c997', '#fab005', '#845ef7'];
     for (let tries = 0; placed.length < 12 && tries < 400; tries++) {
       const w = 30 + Math.floor(rand() * 4) * 8;
@@ -348,5 +433,30 @@ const city = {
     }
   },
 };
+
+// A shop with a striped awning. (x, b) = bottom-middle
+function drawShop(g, x, b) {
+  g.fillStyle = '#212529';
+  g.fillRect(x - 31, b - 47, 62, 48);
+  g.fillStyle = '#ffd6e0';
+  g.fillRect(x - 30, b - 46, 60, 46);
+  // Big window with a hat in it
+  g.fillStyle = '#a5d8ff';
+  g.fillRect(x - 26, b - 26, 16, 14);
+  g.fillRect(x + 10, b - 26, 16, 14);
+  g.fillStyle = '#222';
+  g.fillRect(x - 21, b - 20, 6, 5);
+  g.fillRect(x - 23, b - 15, 10, 1);
+  // Door
+  g.fillStyle = '#8a5a2b';
+  g.fillRect(x - 6, b - 18, 12, 18);
+  // Striped awning
+  for (let i = 0; i < 64; i += 8) {
+    g.fillStyle = (i / 8) % 2 ? '#fff' : '#ff70c0';
+    g.fillRect(x - 32 + i, b - 34, 8, 6);
+  }
+  g.fillStyle = '#ff70c0';
+  g.fillRect(x - 30, b - 46, 60, 8);
+}
 
 export const ISLANDS = { slime, snowy, volcano, tropical, city };

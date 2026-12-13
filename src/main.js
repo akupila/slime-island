@@ -13,6 +13,12 @@ import { createSurf } from './scenes/surf.js';
 import { createHoops } from './scenes/hoops.js';
 import { createDance, DANCE_TEMPO } from './scenes/dance.js';
 import { createDojo } from './scenes/dojo.js';
+import { createRoom } from './scenes/room.js';
+import { createTeamSelect } from './scenes/teamselect.js';
+import { teamBase, hatShop, cave } from './rooms.js';
+import { TEAMS, POINTS_FOR_WIN, questCheck } from './teams.js';
+import { setPlayerHat } from './sprites.js';
+import { drawText } from './pixel.js';
 
 // Every challenge: which scene it uses and how fast the music plays
 const CHALLENGES = {
@@ -48,38 +54,80 @@ function getIsland(id) {
   return islandScenes[id];
 }
 
-const game = {
-  // Medals are saved in the browser, so you keep them when the page reloads
-  medals: { race: false, rocks: false, dance: false, snow: false, lava: false, surf: false, hoops: false, ...JSON.parse(localStorage.getItem('medals') || '{}') },
-  // Trophies you got from Sensei in the dojo
-  trophies: JSON.parse(localStorage.getItem('trophies') || '{}'),
+// Everything we remember between visits (saved in the browser)
+const saved = JSON.parse(localStorage.getItem('progress') || '{}');
 
-  // Remember medals and trophies in the browser, so they stay when the page reloads
+const game = {
+  medals: { race: false, rocks: false, dance: false, snow: false, lava: false, surf: false, hoops: false, ...JSON.parse(localStorage.getItem('medals') || '{}') },
+  trophies: JSON.parse(localStorage.getItem('trophies') || '{}'), // from Sensei in the dojo
+  team: saved.team || null, // grape, lime, berry or lemon
+  teamPoints: saved.teamPoints || 0,
+  playSeconds: saved.playSeconds || 0, // how long you've played (the other teams get points over time)
+  quest: saved.quest || null,
+  questDay: saved.questDay || null,
+  questsDone: saved.questsDone || 0,
+  lastQuest: saved.lastQuest || null,
+  gems: saved.gems || {}, // secret gems from caves
+  hat: saved.hat || null,
+  current: 'slime',
+  scene: null,
+  message: null, // a little message at the top of the screen
+
+  // Remember everything in the browser, so it stays when the page reloads
   save() {
     localStorage.setItem('medals', JSON.stringify(this.medals));
     localStorage.setItem('trophies', JSON.stringify(this.trophies));
+    const { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, hat } = this;
+    localStorage.setItem('progress', JSON.stringify({ team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, hat }));
   },
 
-  // Walk into a building
-  enter(where) {
-    if (where === 'dojo') {
-      setTempo(110);
-      this.scene = createDojo(this, () => {
-        this.scene = getIsland(this.current);
-        this.scene.standAtDoor('dojo');
-        setTempo(ISLANDS[this.current].tempo);
-      });
+  toast(text) {
+    this.message = { text, t: 0 };
+  },
+
+  addPoints(n) {
+    if (!this.team) return;
+    this.teamPoints += n;
+    this.toast(`+${n} FOR TEAM ${TEAMS[this.team].name}!`);
+    this.save();
+  },
+
+  // Something happened (like "win:race" or "visit:snowy"). Does it finish your quest?
+  note(event) {
+    if (questCheck(this, event)) {
+      this.toast('QUEST DONE! GO SEE YOUR CAPTAIN!');
+      this.save();
     }
   },
-  current: 'slime',
-  scene: null,
+
+  backTo(door) {
+    this.scene = getIsland(this.current);
+    if (door) this.scene.standAtDoor(door);
+    setTempo(ISLANDS[this.current].tempo);
+  },
+
+  // Walk into a building or cave
+  enter(where) {
+    const leave = () => this.backTo(where);
+    const [kind, id] = where.split(':');
+    if (kind === 'dojo') this.scene = createDojo(this, leave);
+    else if (kind === 'club') this.scene = createRoom(this, teamBase(id), leave);
+    else if (kind === 'hats') this.scene = createRoom(this, hatShop, leave);
+    else if (kind === 'cave') this.scene = createRoom(this, cave(id), leave);
+    else return;
+    setTempo(kind === 'cave' ? 90 : 110);
+    this.note(`enter:${kind}`);
+  },
 
   startChallenge(id) {
     const done = (won) => {
+      this.note(`play:${id}`);
       if (won) {
         this.medals[id] = true;
-        this.save();
+        this.note(`win:${id}`);
+        this.addPoints(POINTS_FOR_WIN);
       }
+      this.save();
       this.scene = getIsland(this.current);
       this.scene.returnFromChallenge();
       setTempo(ISLANDS[this.current].tempo);
@@ -97,23 +145,44 @@ const game = {
       this.scene = getIsland(id);
       this.scene.arrive();
       setTempo(ISLANDS[id].tempo);
+      this.note(`visit:${id}`);
     });
   },
 };
 
+setPlayerHat(game.hat);
 game.scene = getIsland('slime');
 
+// First time playing? Pick a team!
+if (!game.team) {
+  game.scene = createTeamSelect((team) => {
+    game.team = team;
+    game.teamPoints = 100;
+    game.save();
+    game.scene = getIsland('slime');
+    game.toast(`WELCOME TO TEAM ${TEAMS[team].name}!`);
+  });
+}
+
 // Shortcuts for testing:
-//   localhost:5173/?play=race (or rocks, snow, lava, surf, hoops) jumps straight into a challenge
-//   localhost:5173/?island=snowy (or volcano, tropical, city) starts on another island
+//   ?play=race (or rocks, dance, snow, lava, surf, hoops) jumps straight into a challenge
+//   ?island=snowy (or volcano, tropical, city) starts on another island
+//   ?go=dojo (or club:grape, hats, cave:slime) goes inside a building
+//   ?at=dojo (or club:grape, hats) stands outside a building
+//   ?team=grape picks a team without the team screen
 const params = new URLSearchParams(location.search);
+if (params.get('team') && TEAMS[params.get('team')]) {
+  game.team = params.get('team');
+  game.teamPoints = game.teamPoints || 100;
+  game.scene = getIsland('slime');
+}
 if (params.get('island') && ISLANDS[params.get('island')]) {
   game.current = params.get('island');
   game.scene = getIsland(game.current);
 }
 if (params.get('play')) game.startChallenge(params.get('play'));
-if (params.get('go')) game.enter(params.get('go')); // e.g. ?go=dojo
-if (params.get('at')) game.scene.standAtDoor?.(params.get('at')); // e.g. ?at=dojo
+if (params.get('go')) game.enter(params.get('go'));
+if (params.get('at')) game.scene.standAtDoor?.(params.get('at'));
 
 // Music starts on the first key press (browsers need that). M turns it on/off.
 window.addEventListener('keydown', (e) => {
@@ -135,6 +204,19 @@ function loop(now) {
   last = now;
   game.scene.update(dt);
   game.scene.draw(ctx);
+
+  // Count play time (and save it now and then)
+  if (game.team) {
+    game.playSeconds += dt;
+    if (Math.floor(game.playSeconds) % 10 === 0 && Math.floor(game.playSeconds - dt) % 10 !== 0) game.save();
+  }
+
+  // Little message at the top
+  if (game.message) {
+    game.message.t += dt;
+    if (game.message.t > 3) game.message = null;
+    else if (Math.floor(game.message.t * 4) % 4 !== 3 || game.message.t > 1) drawText(ctx, game.message.text, VIEW.width / 2, 34, { align: 'center', color: '#ffec27' });
+  }
   input.endFrame();
   requestAnimationFrame(loop);
 }

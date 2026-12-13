@@ -248,13 +248,55 @@ export const MEDAL = makeSprite(
   { r: '#ff2e4d', b: '#29adff', y: '#ffd23f', o: '#b8860b' },
 );
 
+// --- Team captains: fruity blobs with a leaf on top (16 x 14) ---
+function makeFruit(colors, extra) {
+  return makeFriend(colors, (g, inside) => {
+    dots(g, '#2fbf4a', [[8, 0], [9, 0], [10, 0], [9, 1]]);
+    dots(g, '#6b4226', [[7, 1]]);
+    if (extra) extra(g, inside);
+  });
+}
+export const CAPTAINS = {
+  grape: makeFruit({ body: '#9b5de5', light: '#d7b8ff', dark: '#7a3fc4', outline: '#3d1466' }, (g) => dots(g, '#7a3fc4', [[3, 9], [12, 8], [2, 6]])),
+  lime: makeFruit({ body: '#a3e635', light: '#ecfccb', dark: '#65a30d', outline: '#365314' }, (g) => dots(g, '#ecfccb', [[3, 9], [12, 9]])),
+  berry: makeFruit({ body: '#ff4d6d', light: '#ffc2cf', dark: '#c9184a', outline: '#590d22' }, (g) => dots(g, '#ffe066', [[3, 4], [12, 3], [2, 9], [13, 10], [7, 12]])),
+  lemon: makeFruit({ body: '#ffd43b', light: '#fff9db', dark: '#f0b400', outline: '#7a5200' }, (g) => dots(g, '#f0b400', [[3, 9], [12, 9]])),
+};
+// Team members (no leaf, plain team color)
+export const MEMBERS = {
+  grape: makeFriend({ body: '#b185f0', light: '#e5d4ff', dark: '#8a5ad6', outline: '#3d1466' }, () => {}),
+  lime: makeFriend({ body: '#bef264', light: '#f7fee7', dark: '#84cc16', outline: '#365314' }, () => {}),
+  berry: makeFriend({ body: '#ff758f', light: '#ffd6de', dark: '#e0415f', outline: '#590d22' }, () => {}),
+  lemon: makeFriend({ body: '#ffe066', light: '#fffbe6', dark: '#fab005', outline: '#7a5200' }, () => {}),
+};
+
+// --- Hats you can wear (from the hat shop in Blob City) ---
+export const HATS = {
+  cap: { name: 'CAP', sprite: makeSprite(['..rrrr....', '.rrrrrr...', '.rrrrrrrrr'], { r: '#1c7ed6' }) },
+  tophat: { name: 'TOP HAT', sprite: makeSprite(['..kkkk..', '..kkkk..', '..kkkk..', '..rrrr..', '..kkkk..', 'kkkkkkkk'], { k: '#222', r: '#c92a2a' }) },
+  wizard: { name: 'WIZARD HAT', sprite: makeSprite(['....p....', '...ppp...', '...pyp...', '..ppppp..', '..ppppp..', '.pppyppp.', '.ppppppp.', 'ppppppppp'], { p: '#5f3dc4', y: '#ffd43b' }) },
+  flower: { name: 'FLOWER', sprite: makeSprite(['..p..', '.ppp.', 'ppypp', '.ppp.', '..g..'], { p: '#ff4fa3', y: '#ffd43b', g: '#2fbf4a' }) },
+  viking: { name: 'VIKING HELMET', sprite: makeSprite(['w..........w', 'w..........w', 'ww.gggggg.ww', '.wggggggggw.', '.gggggggggg.', 'yyyyyyyyyyyy'], { w: '#f1e3c4', g: '#868e96', y: '#b8860b' }) },
+  chef: { name: 'CHEF HAT', sprite: makeSprite(['.w.w.w.', 'wwwwwww', 'wwwwwww', '.wwwww.', '.wwwww.', '.ggggg.'], { w: '#fff', g: '#ced4da' }) },
+};
+let playerHat = null;
+export function setPlayerHat(id) {
+  playerHat = HATS[id] ? id : null;
+}
+
+export const GEM = makeSprite(['...w...', '..wcc..', '.wcccc.', 'wcccccd', '.ccccd.', '..ccd..', '...d...'], { c: '#3bc9db', w: '#e3fafc', d: '#1098ad' });
+
 // Draw a character standing with its feet at (x, y).
 // bounce (0..1) squishes it, like it's hopping.
-export function drawCharacter(ctx, sprite, x, y, { flip = false, bounce = 0, hop = 0, crown = false } = {}) {
+// The player automatically wears the hat picked in the hat shop.
+export function drawCharacter(ctx, sprite, x, y, { flip = false, bounce = 0, hop = 0, crown = false, hat = null } = {}) {
   drawShadow(ctx, x, y, sprite.width + 2);
   const scaleX = 1 + bounce * 0.12;
   const scaleY = 1 - bounce * 0.12;
   const top = y - hop;
   drawSprite(ctx, sprite, x, top, { flip, scaleX, scaleY });
-  if (crown) drawSprite(ctx, CROWN, x, top - Math.round(sprite.height * scaleY) + 2);
+  const head = top - Math.round(sprite.height * scaleY);
+  if (crown) drawSprite(ctx, CROWN, x, head + 2);
+  const wear = hat || (sprite === PLAYER ? playerHat : null);
+  if (wear && HATS[wear]) drawSprite(ctx, HATS[wear].sprite, x, head + 3, { flip });
 }

@@ -1,6 +1,7 @@
 // An island you can walk around on: talk to characters, start challenges, and sail away.
 import { input } from '../input.js';
-import { PLAYER, MEDAL, drawCharacter, drawBoat } from '../sprites.js';
+import { PLAYER, MEDAL, GEM, drawCharacter, drawBoat } from '../sprites.js';
+import { TEAMS } from '../teams.js';
 import { VIEW, makeCanvas, pixelEllipse, drawText, seededRandom } from '../pixel.js';
 import { createDialog, updateDialog, drawDialog, createMenu, updateMenu, drawMenu } from '../dialog.js';
 import { ISLANDS, MAP_W, MAP_H, CX, CY } from '../islands.js';
@@ -21,7 +22,7 @@ export function createIsland(game, island) {
 
   const dock = pointOnCoast(island.dockAngle, 10);
   const spots = island.spots || [];
-  const doors = island.doors || []; // buildings you can walk into
+  const doors = [...(island.doors || [])]; // buildings (and caves) you can walk into
   const people = island.people || [];
   const solids = []; // functions that say "you can't walk here"
   const blocked = (x, y) => coast(x, y) >= 0 || solids.some((s) => s(x, y));
@@ -48,7 +49,7 @@ export function createIsland(game, island) {
     }
 
     // Places where decorations are not allowed (so they don't cover people, pads or the dock)
-    const keepClear = [...people, ...spots.map((s) => ({ x: s.x, y: s.y, r: 60 })), ...doors.map((d) => ({ x: d.x, y: d.y - 30, r: 70 })), { x: dock.x, y: dock.y, r: 50 }];
+    const keepClear = [...people, ...spots.map((s) => ({ x: s.x, y: s.y, r: 60 })), ...doors.map((d) => ({ x: d.x, y: d.y - 30, r: 70 })), ...(island.keepClear || []), { x: dock.x, y: dock.y, r: 50 }];
     const freeSpot = (margin, extra = () => true) => {
       for (let tries = 0; tries < 2000; tries++) {
         const x = 40 + rand() * (MAP_W - 80), y = 40 + rand() * (MAP_H - 80);
@@ -57,6 +58,12 @@ export function createIsland(game, island) {
       return { x: CX, y: CY };
     };
     island.decorate({ g, rand, coast, freeSpot, addSolid: (s) => solids.push(s) });
+
+    // A secret cave, hidden somewhere on every island
+    const cave = freeSpot(70, (x, y) => [[0, 0], [0, 16], [-24, -8], [24, -8], [0, -20]].every(([ox, oy]) => !solids.some((s) => s(x + ox, y + oy))));
+    drawCave(g, cave.x, cave.y, island.caveRock || ['#7a7a7a', '#5a5a5a', '#9a9a9a']);
+    solids.push((x, y) => Math.hypot((x - cave.x) / 22, (y - (cave.y - 10)) / 12) < 1 && !(Math.abs(x - cave.x) < 6 && y > cave.y - 6));
+    doors.push({ x: cave.x, y: cave.y + 2, label: 'ENTER CAVE', goes: `cave:${island.id}` });
 
     // Challenge pads
     for (const s of spots) {
@@ -101,6 +108,11 @@ export function createIsland(game, island) {
 
   function interact(thing) {
     if (thing.door) {
+      const locked = thing.door.locked?.(game);
+      if (locked) {
+        dialog = createDialog('SIGN', [locked]);
+        return;
+      }
       game.enter(thing.door.goes);
       return;
     }
@@ -115,6 +127,11 @@ export function createIsland(game, island) {
     const person = thing.person || people.find((p) => p.challenge === thing.spot.id);
     if (!person) {
       dialog = createDialog('SIGN', [`${thing.spot.name}: Coming soon!`]);
+      return;
+    }
+    if (person.talk) {
+      const { lines, onDone } = person.talk(game);
+      dialog = createDialog(person.name, lines, onDone);
       return;
     }
     const onDone = person.challenge ? () => game.startChallenge(person.challenge) : null;
@@ -192,6 +209,8 @@ export function createIsland(game, island) {
 
       drawBoat(ctx, dock.x + 24, dock.y + 50, Math.round(Math.sin(time * 2)));
 
+      if (island.drawExtras) island.drawExtras(ctx, game, time);
+
       // Characters, sorted so the one lower on screen is drawn in front
       const drawList = [
         ...people.map((p) => ({
@@ -210,12 +229,20 @@ export function createIsland(game, island) {
 
       if (island.animate) island.animate(ctx, time, VIEW);
       for (const s of spots) drawText(ctx, s.name, s.x, s.y - 34, { align: 'center', color: '#ffec27' });
-      for (const d of doors) if (d.sign) drawText(ctx, d.sign, d.x, d.y - 74, { align: 'center', color: '#ffec27' });
+      for (const d of doors) if (d.sign) drawText(ctx, d.sign, d.x, d.y - (d.signY || 74), { align: 'center', color: d.signColor || '#ffec27' });
       ctx.restore();
       if (island.animateScreen) island.animateScreen(ctx, time, VIEW);
 
       // Screen text
       drawText(ctx, island.name, 6, 6, { color: island.hudColor });
+      if (game.team) {
+        const t = TEAMS[game.team];
+        ctx.fillStyle = t.color;
+        ctx.fillRect(6, 18, 7, 7);
+        drawText(ctx, `TEAM ${t.name}`, 16, 18, { color: t.color });
+      }
+      ctx.drawImage(GEM, VIEW.width - 52, 18);
+      drawText(ctx, `${Object.keys(game.gems).length}/5`, VIEW.width - 42, 18, { color: '#99e9f2' });
       const count = Object.values(game.medals).filter(Boolean).length;
       ctx.drawImage(MEDAL, VIEW.width - 52, 5);
       drawText(ctx, `${count}/${Object.keys(game.medals).length}`, VIEW.width - 42, 6);
@@ -231,4 +258,18 @@ export function createIsland(game, island) {
       }
     },
   };
+}
+
+// A rocky mound with a dark hole: the entrance to a secret cave. (x, y) = bottom of the hole
+function drawCave(g, x, y, [rock, dark, light]) {
+  x = Math.round(x);
+  y = Math.round(y);
+  pixelEllipse(g, x, y - 10, 22, 12, dark);
+  pixelEllipse(g, x, y - 11, 20, 10, rock);
+  pixelEllipse(g, x - 6, y - 16, 7, 3, light);
+  g.fillStyle = '#0b0b10';
+  g.fillRect(x - 6, y - 10, 12, 10);
+  g.fillRect(x - 4, y - 12, 8, 2);
+  g.fillStyle = dark;
+  g.fillRect(x - 7, y - 1, 14, 1);
 }
