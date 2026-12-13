@@ -42,7 +42,7 @@ export const hatShop = {
   floorLine: '#dee2e6',
   drawBack(ctx, time) {
     // Hats on little stands along the wall
-    const ids = Object.keys(HATS).filter((id) => !HATS[id].secret);
+    const ids = Object.keys(HATS).filter((id) => !HATS[id].unlock);
     const gap = VIEW.width / (ids.length + 1);
     ids.forEach((id, i) => {
       const x = Math.round(gap * (i + 1));
@@ -66,7 +66,7 @@ export const hatShop = {
       name: 'HATTIE', sprite: TEAMS.berry.member, hat: 'tophat', fx: 0.5, y: 150,
       talk: (game, api) => {
         const options = Object.entries(HATS)
-          .filter(([, h]) => !h.secret || game.story >= 3)
+          .filter(([, h]) => !h.unlock || h.unlock(game))
           .map(([id, h]) => ({ label: h.name, value: id }));
         options.push({ label: 'NO HAT', value: 'none' });
         api.say('HATTIE', ['Welcome to the HAT SHOP! Every hat is free today!', 'Pick one to wear!'], () => {
@@ -124,7 +124,7 @@ export function cave(islandId) {
           game.gems[islandId] = true;
           game.note('cave');
           const count = Object.keys(game.gems).length;
-          api.say('CHEST', ['You found a SECRET GEM!', `+${POINTS_FOR_QUEST} points for your team!`, `You have ${count} of 5 secret gems.${count === 5 ? ' YOU FOUND THEM ALL!' : ''}`], () => game.addPoints(POINTS_FOR_QUEST));
+          api.say('CHEST', ['You found a SECRET GEM!', `+${POINTS_FOR_QUEST} points for your team!`, `You have ${count} of 6 secret gems.${count === 6 ? ' YOU FOUND THEM ALL!' : ''}`], () => game.addPoints(POINTS_FOR_QUEST));
         },
         draw(ctx, x, y, game, time) {
           const open = game.gems[islandId];

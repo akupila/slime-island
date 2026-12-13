@@ -1,11 +1,12 @@
 // An island you can walk around on: talk to characters, start challenges, and sail away.
 import { input } from '../input.js';
-import { PLAYER, MEDAL, GEM, drawCharacter, drawBoat } from '../sprites.js';
-import { TEAMS } from '../teams.js';
+import { PLAYER, MEDAL, GEM, ITEMS, drawCharacter, drawBoat } from '../sprites.js';
+import { TEAMS, captainTalk } from '../teams.js';
+import { HELPERS, helperTalk } from '../helpers.js';
 import { storyGoal } from '../story.js';
 import { VIEW, makeCanvas, pixelEllipse, drawText, seededRandom } from '../pixel.js';
 import { createDialog, updateDialog, drawDialog, createMenu, updateMenu, drawMenu } from '../dialog.js';
-import { ISLANDS, MAP_W, MAP_H, CX, CY } from '../islands.js';
+import { ISLANDS, MAP_W, MAP_H, CX, CY, drawClubhouse } from '../islands.js';
 
 export function createIsland(game, island) {
   // --- The island's shape ---
@@ -24,7 +25,25 @@ export function createIsland(game, island) {
   const dock = pointOnCoast(island.dockAngle, 10);
   const spots = island.spots || [];
   const doors = [...(island.doors || [])]; // buildings (and caves) you can walk into
-  const people = island.people || [];
+  const people = [...(island.people || [])];
+
+  // A team base (clubhouse) with the team captain outside
+  const base = island.base;
+  if (base) {
+    const t = TEAMS[base.team];
+    doors.push({
+      x: base.x, y: base.y + 2, label: `ENTER ${t.name} BASE`, sign: `TEAM ${t.name}`, signY: 56, signColor: t.color, goes: `club:${base.team}`,
+      locked: (game) => (game.team !== base.team ? `TEAM ${t.name} BASE. Only team ${t.name} can go in!` : null),
+    });
+    people.push({ name: t.captain, sprite: t.sprite, x: base.x + 42, y: base.y, talk: (game) => captainTalk(game, base.team) });
+  }
+
+  // People who lost something live here...
+  for (const h of HELPERS.filter((h) => h.island === island.id)) {
+    people.push({ name: h.name, sprite: h.sprite, hat: h.hat, x: h.x, y: h.y, talk: (game) => helperTalk(game, h) });
+  }
+  // ...and lost things that are hidden here (placed when the map is drawn)
+  const items = HELPERS.filter((h) => h.item.island === island.id).map((h) => ({ ...h.item, owner: h.name }));
   const solids = []; // functions that say "you can't walk here"
   const blocked = (x, y) => coast(x, y) >= 0 || solids.some((s) => s(x, y));
 
@@ -58,11 +77,23 @@ export function createIsland(game, island) {
       }
       return { x: CX, y: CY };
     };
+    if (base) {
+      drawClubhouse(g, base.x, base.y, TEAMS[base.team]);
+      solids.push((x, y) => Math.abs(x - base.x) < 32 && y > base.y - 42 && y < base.y + 4 && !(Math.abs(x - base.x) < 7 && y > base.y - 2));
+    }
     island.decorate({ g, rand, coast, freeSpot, addSolid: (s) => solids.push(s) });
+
+    // Hide the lost things somewhere you can walk to
+    for (const item of items) {
+      const spot = freeSpot(40, (x, y) => [[0, 0], [10, 0], [-10, 0], [0, 10], [0, -10]].every(([ox, oy]) => !solids.some((s) => s(x + ox, y + oy))));
+      item.x = Math.round(spot.x);
+      item.y = Math.round(spot.y);
+      keepClear.push({ x: item.x, y: item.y, r: 30 });
+    }
 
     // A secret cave, hidden somewhere on every island
     // It's near the beach and looks like a little bump in the ground, so it's hard to spot!
-    const cave = freeSpot(30, (x, y) => coast(x, y) > -70 && [[0, 0], [0, 16], [-18, -6], [18, -6], [0, -16]].every(([ox, oy]) => !solids.some((s) => s(x + ox, y + oy))));
+    const cave = freeSpot(30, (x, y) => coast(x, y) > -70 && Math.hypot(x - dock.x, y - dock.y) > 170 && [[0, 0], [0, 16], [-18, -6], [18, -6], [0, -16]].every(([ox, oy]) => !solids.some((s) => s(x + ox, y + oy))));
     drawCave(g, cave.x, cave.y, island.land);
     solids.push((x, y) => Math.hypot((x - cave.x) / 15, (y - (cave.y - 8)) / 9) < 1 && !(Math.abs(x - cave.x) < 5 && y > cave.y - 4));
     doors.push({ x: cave.x, y: cave.y + 2, label: 'ENTER CAVE', goes: `cave:${island.id}` });
@@ -197,6 +228,16 @@ export function createIsland(game, island) {
         blob.anim += dt * 12;
       }
 
+      // Picking up lost things
+      for (const item of items) {
+        if (!game.items[item.id] && Math.hypot(item.x - blob.x, item.y - blob.y) < 14) {
+          game.items[item.id] = 'found';
+          game.toast(`YOU FOUND: ${item.name}!`);
+          game.save();
+          dialog = createDialog('YOU', [`You found a ${item.name}!`, `Maybe ${item.owner} lost it? Bring it back!`]);
+        }
+      }
+
       const thing = nearbyThing();
       if (thing && input.justPressed('Space')) interact(thing);
     },
@@ -216,11 +257,22 @@ export function createIsland(game, island) {
 
       if (island.drawExtras) island.drawExtras(ctx, game, time);
 
+      // Lost things lying on the ground (with a sparkle so you can spot them)
+      for (const item of items) {
+        if (game.items[item.id]) continue;
+        const bob = Math.round(Math.sin(time * 3) * 1.5);
+        ctx.drawImage(ITEMS[item.id], item.x - Math.floor(ITEMS[item.id].width / 2), item.y - ITEMS[item.id].height + bob);
+        if (Math.floor(time * 3) % 3 === 0) {
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(item.x + 5, item.y - 10 + bob, 2, 2);
+        }
+      }
+
       // Characters, sorted so the one lower on screen is drawn in front
       const drawList = [
         ...shownPeople().map((p) => ({
           y: p.y,
-          draw: () => drawCharacter(ctx, p.sprite, p.x, p.y, { flip: true, bounce: (Math.sin(time * 4 + p.x) + 1) / 4, crown: p.challenge && !game.medals[p.challenge] }),
+          draw: () => drawCharacter(ctx, p.sprite, p.x, p.y, { flip: true, bounce: (Math.sin(time * 4 + p.x) + 1) / 4, crown: p.challenge && !game.medals[p.challenge], hat: p.hat }),
         })),
         {
           y: blob.y,
@@ -249,7 +301,7 @@ export function createIsland(game, island) {
       const goal = storyGoal(game);
       if (goal) drawText(ctx, goal, 6, 30, { color: '#ff922b' });
       ctx.drawImage(GEM, VIEW.width - 52, 18);
-      drawText(ctx, `${Object.keys(game.gems).length}/5`, VIEW.width - 42, 18, { color: '#99e9f2' });
+      drawText(ctx, `${Object.keys(game.gems).length}/${Object.keys(ISLANDS).length}`, VIEW.width - 42, 18, { color: '#99e9f2' });
       const count = Object.values(game.medals).filter(Boolean).length;
       ctx.drawImage(MEDAL, VIEW.width - 52, 5);
       drawText(ctx, `${count}/${Object.keys(game.medals).length}`, VIEW.width - 42, 6);

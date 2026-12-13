@@ -306,6 +306,25 @@ export const MEMBERS = {
   lemon: makeFriend({ body: '#ffe066', light: '#fffbe6', dark: '#fab005', outline: '#7a5200' }, () => {}),
 };
 
+// --- People who lost something (see helpers.js) ---
+export const PAGE = makeFriend({ body: '#c08552', light: '#e6c3a0', dark: '#9a6438', outline: '#4a2a10' }, (g) => {
+  // Round glasses
+  dots(g, '#222', [[3, 4], [4, 4], [5, 4], [6, 4], [3, 8], [4, 8], [5, 8], [6, 8], [9, 4], [10, 4], [11, 4], [12, 4], [9, 8], [10, 8], [11, 8], [12, 8], [7, 6], [8, 6]]);
+});
+export const PIP = makeFriend({ body: '#ff922b', light: '#ffd8a8', dark: '#e8590c', outline: '#7a2e00' }, (g) => dots(g, '#ffd8a8', [[2, 9], [13, 9]]));
+export const CRUMB = makeFriend({ body: '#fff5f5', light: '#fff', dark: '#e9d5d5', outline: '#6b4a4a' }, (g) => dots(g, '#ff8787', [[3, 9], [12, 9]]));
+export const HAL = makeFriend({ body: '#69db7c', light: '#d3f9d8', dark: '#40c057', outline: '#1b5e20' }, (g) => dots(g, '#8a5a2b', [[2, 6], [2, 7], [2, 8], [2, 9], [13, 6], [13, 7], [13, 8], [13, 9]]));
+export const SHELLY = makeFriend({ body: '#38d9a9', light: '#c3fae8', dark: '#12b886', outline: '#08483a' }, (g) => dots(g, '#087f5b', [[4, 2], [8, 1], [11, 3], [3, 11], [12, 11]]));
+
+// --- Lost things to find ---
+export const ITEMS = {
+  book: makeSprite(['kkkkkkk.', 'krrrrrkw', 'krryrrkw', 'krrrrrkw', 'krrrrrkw', 'kkkkkkkw', '.wwwwwww'], { k: '#5a1010', r: '#c92a2a', y: '#ffd43b', w: '#f1e3c4' }),
+  ball: makeSprite(['..rrr..', '.rrrwr.', 'rrrrrwr', 'rrrrrrr', 'wwwwwww', '.rrrrr.', '..rrr..'], { r: '#e03131', w: '#fff' }),
+  coconut: makeSprite(['..bbb..', '.bbbbb.', 'bbdbdbb', 'bbbbbbb', 'bbbbbbb', '.bbbbb.', '..bbb..'], { b: '#7a4a24', d: '#3b2210' }),
+  map: makeSprite(['ppppppppp', 'pqqpppqqp', 'ppqqpqqpp', 'pppqqqppp', 'pqqpppxpp', 'ppqqppppp', 'ppppppppp'], { p: '#f1e3c4', q: '#8a5a2b', x: '#e03131' }),
+  glasses: makeSprite(['kkkk.kkkk', 'kbbkkkbbk', 'kbbk.kbbk', '.kk...kk.'], { k: '#222', b: '#4dabf7' }),
+};
+
 // --- Hats you can wear (from the hat shop in Blob City) ---
 export const HATS = {
   cap: { name: 'CAP', sprite: makeSprite(['..rrrr....', '.rrrrrr...', '.rrrrrrrrr'], { r: '#1c7ed6' }) },
@@ -313,7 +332,8 @@ export const HATS = {
   wizard: { name: 'WIZARD HAT', sprite: makeSprite(['....p....', '...ppp...', '...pyp...', '..ppppp..', '..ppppp..', '.pppyppp.', '.ppppppp.', 'ppppppppp'], { p: '#5f3dc4', y: '#ffd43b' }) },
   flower: { name: 'FLOWER', sprite: makeSprite(['..p..', '.ppp.', 'ppypp', '.ppp.', '..g..'], { p: '#ff4fa3', y: '#ffd43b', g: '#2fbf4a' }) },
   viking: { name: 'VIKING HELMET', sprite: makeSprite(['w..........w', 'w..........w', 'ww.gggggg.ww', '.wggggggggw.', '.gggggggggg.', 'yyyyyyyyyyyy'], { w: '#f1e3c4', g: '#868e96', y: '#b8860b' }) },
-  crown: { name: 'HERO CROWN', secret: true, sprite: makeSprite(['y...y...y', 'yy.yyy.yy', 'yyyyryyyy', 'ooooooooo'], { y: '#ffd23f', o: '#b8860b', r: '#ff3b3b' }) },
+  halo: { name: 'HELPER HALO', unlock: (game) => Object.values(game.items).filter((v) => v === 'done').length >= 5, sprite: makeSprite(['.yyyyyyy.', 'y.......y', '.yyyyyyy.', '.........', '.........'], { y: '#ffd43b' }) },
+  crown: { name: 'HERO CROWN', unlock: (game) => game.story >= 3, sprite: makeSprite(['y...y...y', 'yy.yyy.yy', 'yyyyryyyy', 'ooooooooo'], { y: '#ffd23f', o: '#b8860b', r: '#ff3b3b' }) },
   chef: { name: 'CHEF HAT', sprite: makeSprite(['.w.w.w.', 'wwwwwww', 'wwwwwww', '.wwwww.', '.wwwww.', '.ggggg.'], { w: '#fff', g: '#ced4da' }) },
 };
 let playerHat = null;

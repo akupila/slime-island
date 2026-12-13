@@ -1,7 +1,6 @@
 // All the islands! Each one has its own colors, decorations and characters.
 import { BOLTZ, BIG_GOO, STONY, JELLY, FROSTY, EMBER, COCO, MAX, MUSHROOM, PINE, PALM, ROCK } from './sprites.js';
 import { pixelEllipse } from './pixel.js';
-import { TEAMS, captainTalk } from './teams.js';
 import { boltzTalk } from './story.js';
 import { drawScoreboard, BOARD_W, BOARD_H } from './scoreboard.js';
 
@@ -19,13 +18,6 @@ const SLIME_SPOTS = [
 
 const DOJO = { x: CX, y: CY - 160 }; // bottom-middle of the dojo building
 
-// Team bases: one clubhouse for each team, with the captain standing outside
-const BASES = [
-  { team: 'grape', x: CX - 330, y: CY + 40 },
-  { team: 'lime', x: CX - 200, y: CY + 130 },
-  { team: 'berry', x: CX + 200, y: CY + 130 },
-  { team: 'lemon', x: CX + 330, y: CY + 40 },
-];
 const BOARD = { x: CX - BOARD_W / 2, y: CY + 6 }; // the big team scoreboard
 
 const slime = {
@@ -33,13 +25,6 @@ const slime = {
   caveGlow: '#7dff8a',
   doors: [
     { x: DOJO.x, y: DOJO.y + 2, label: 'ENTER DOJO', sign: 'DOJO', goes: 'dojo' },
-    ...BASES.map((b) => {
-      const t = TEAMS[b.team];
-      return {
-        x: b.x, y: b.y + 2, label: `ENTER ${t.name} BASE`, sign: t.name, signY: 56, signColor: t.color, goes: `club:${b.team}`,
-        locked: (game) => (game.team !== b.team ? `TEAM ${t.name} BASE. Only team ${t.name} can go in!` : null),
-      };
-    }),
   ],
   keepClear: [{ x: CX, y: BOARD.y + 40, r: 80 }],
   drawExtras(ctx, game, time) {
@@ -72,10 +57,6 @@ const slime = {
         ? ['Yo, champ. Back for more hopping?', "Let's see if you can do it again!"]
         : ["Name's STONY. I'm the Rock Jumping Champion.", 'Hop across the slime river from rock to rock. Brown cracked rocks sink, so keep moving!', 'Use the ARROWS to move and SPACE to jump. Beat my time!'],
     },
-    ...BASES.map((b) => ({
-      name: TEAMS[b.team].captain, sprite: TEAMS[b.team].sprite, x: b.x + 42, y: b.y,
-      talk: (game) => captainTalk(game, b.team),
-    })),
     {
       name: 'JELLY', sprite: JELLY, x: SLIME_SPOTS[2].x + 34, y: SLIME_SPOTS[2].y - 2, challenge: 'dance',
       lines: (medals) => medals.dance
@@ -84,10 +65,6 @@ const slime = {
     },
   ],
   decorate({ g, rand, freeSpot, addSolid }) {
-    for (const b of BASES) {
-      drawClubhouse(g, b.x, b.y, TEAMS[b.team]);
-      addSolid((x, y) => Math.abs(x - b.x) < 32 && y > b.y - 42 && y < b.y + 4 && !(Math.abs(x - b.x) < 7 && y > b.y - 2));
-    }
     addSolid((x, y) => x > BOARD.x - 4 && x < BOARD.x + BOARD_W + 4 && y > BOARD.y && y < BOARD.y + BOARD_H + 16);
     drawDojo(g);
     addSolid((x, y) => x > DOJO.x - 46 && x < DOJO.x + 46 && y > DOJO.y - 60 && y < DOJO.y + 4 && !(Math.abs(x - DOJO.x) < 8 && y > DOJO.y - 2));
@@ -106,7 +83,7 @@ const slime = {
 };
 
 // A small clubhouse in the team's colors. (x, b) = bottom-middle
-function drawClubhouse(g, x, b, team) {
+export function drawClubhouse(g, x, b, team) {
   g.fillStyle = 'rgba(0,0,0,0.2)';
   g.fillRect(x - 30, b - 2, 60, 5);
   // Walls
@@ -193,6 +170,7 @@ const snowy = {
   id: 'snowy',
   name: 'SNOWY ISLAND',
   hudColor: '#d0ebff',
+  base: { team: 'lemon', x: CX + 100, y: CY - 50 },
   caveGlow: '#a5d8ff',
   size: 300,
   wobble: [0.06, 2, 0.05, 0],
@@ -242,6 +220,7 @@ const volcano = {
   id: 'volcano',
   name: 'VOLCANO ISLAND',
   hudColor: '#ffa94d',
+  base: { team: 'berry', x: CX - 150, y: CY + 40 },
   caveGlow: '#ff922b',
   size: 300,
   wobble: [0.08, 1, 0.06, 3],
@@ -316,6 +295,7 @@ const tropical = {
   id: 'tropical',
   name: 'TROPICAL ISLAND',
   hudColor: '#ffe066',
+  base: { team: 'lime', x: CX - 110, y: CY + 70 },
   caveGlow: '#63e6be',
   size: 300,
   wobble: [0.1, 4, 0.04, 2],
@@ -458,4 +438,74 @@ function drawShop(g, x, b) {
   g.fillRect(x - 30, b - 46, 60, 8);
 }
 
-export const ISLANDS = { slime, snowy, volcano, tropical, city };
+// ---------- Mountain Island ----------
+const PEAKS = [
+  { x: CX - 130, base: CY - 10, w: 150, h: 120 },
+  { x: CX + 30, base: CY - 40, w: 190, h: 160 },
+  { x: CX + 170, base: CY + 10, w: 130, h: 100 },
+];
+const LAKE = { x: CX - 150, y: CY + 90, rx: 46, ry: 20 };
+
+const mountain = {
+  id: 'mountain',
+  name: 'MOUNTAIN ISLAND',
+  hudColor: '#b2f2bb',
+  base: { team: 'grape', x: CX + 80, y: CY + 90 },
+  size: 320,
+  wobble: [0.07, 3, 0.05, 2],
+  dockAngle: Math.PI / 2,
+  land: ['#7a9a5a', '#6a8a4a', '#8fb06e'],
+  beach: ['#a5a596', '#8a8a7a'],
+  water: ['#2f6f8f', '#4f8faf'],
+  tempo: 140,
+  caveGlow: '#e599f7',
+  keepClear: [...PEAKS.map((p) => ({ x: p.x, y: p.base - p.h / 3, r: p.w / 2 + 10 })), { x: LAKE.x, y: LAKE.y, r: LAKE.rx + 12 }],
+  decorate({ g, rand, freeSpot, addSolid }) {
+    // Big mountains with snowy tops
+    for (const p of PEAKS) {
+      const top = p.base - p.h;
+      for (let y = top; y < p.base; y++) {
+        const half = Math.round(((y - top) / p.h) * (p.w / 2));
+        const snowy = y < top + p.h * 0.3;
+        g.fillStyle = '#3d444b';
+        g.fillRect(p.x - half - 1, y, half * 2 + 2, 1);
+        g.fillStyle = snowy ? '#f8f9fa' : '#868e96';
+        g.fillRect(p.x - half, y, half * 2, 1);
+        g.fillStyle = snowy ? '#dee2e6' : '#6c757d';
+        g.fillRect(p.x, y, half, 1); // shady side
+      }
+      // Rocky lines
+      g.fillStyle = '#5c636a';
+      for (let i = 0; i < 6; i++) {
+        const y = Math.round(top + p.h * (0.4 + i * 0.09));
+        const half = ((y - top) / p.h) * (p.w / 2);
+        g.fillRect(Math.round(p.x - half * 0.6 + ((i * 13) % 20)), y, 6, 1);
+      }
+      addSolid((x, y) => y > top && y < p.base + 2 && Math.abs(x - p.x) < ((y - top) / p.h) * (p.w / 2));
+    }
+    // A blue mountain lake
+    pixelEllipse(g, LAKE.x, LAKE.y, LAKE.rx + 2, LAKE.ry + 2, '#5c7c4a');
+    pixelEllipse(g, LAKE.x, LAKE.y, LAKE.rx, LAKE.ry, '#4dabf7');
+    pixelEllipse(g, LAKE.x - 12, LAKE.y - 6, 10, 2, '#a5d8ff');
+    addSolid((x, y) => Math.hypot((x - LAKE.x) / (LAKE.rx + 3), (y - LAKE.y) / (LAKE.ry + 3)) < 1);
+    // Pine trees and boulders
+    for (let i = 0; i < 24; i++) {
+      const { x, y } = freeSpot(20);
+      g.drawImage(PINE, Math.round(x - 5), Math.round(y - 14));
+      addSolid((px, py) => Math.hypot(px - x, (py - y) * 2) < 7);
+    }
+    for (let i = 0; i < 10; i++) {
+      const { x, y } = freeSpot(20);
+      g.drawImage(ROCK, Math.round(x - 6), Math.round(y - 8));
+      addSolid((px, py) => Math.hypot(px - x, (py - y + 3) * 2) < 8);
+    }
+    // Little flowers
+    for (let i = 0; i < 40; i++) {
+      const { x, y } = freeSpot(10);
+      g.fillStyle = ['#fff', '#e599f7', '#ffd43b'][i % 3];
+      g.fillRect(Math.round(x), Math.round(y), 1, 1);
+    }
+  },
+};
+
+export const ISLANDS = { slime, snowy, volcano, tropical, city, mountain };

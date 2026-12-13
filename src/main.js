@@ -72,6 +72,7 @@ const game = {
   questsDone: saved.questsDone || 0,
   lastQuest: saved.lastQuest || null,
   gems: saved.gems || {}, // secret gems from caves
+  items: saved.items || {}, // lost things you found for people (see helpers.js)
   hat: saved.hat || null,
   story: saved.story || 0, // see story.js
   difficulty: saved.difficulty || 'normal', // easy, normal or hard
@@ -85,8 +86,8 @@ const game = {
   save() {
     localStorage.setItem('medals', JSON.stringify(this.medals));
     localStorage.setItem('trophies', JSON.stringify(this.trophies));
-    const { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, hat, story, difficulty, storyOn } = this;
-    localStorage.setItem('progress', JSON.stringify({ team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, hat, story, difficulty, storyOn }));
+    const { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, hat, story, difficulty, storyOn } = this;
+    localStorage.setItem('progress', JSON.stringify({ team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, hat, story, difficulty, storyOn }));
   },
 
   toast(text) {

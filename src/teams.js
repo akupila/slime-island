@@ -51,6 +51,8 @@ const QUESTS = [
   { text: 'Sail to SNOWY ISLAND.', event: 'visit:snowy' },
   { text: 'Sail to TROPICAL ISLAND.', event: 'visit:tropical' },
   { text: 'Sail to BLOB CITY.', event: 'visit:city' },
+  { text: 'Sail to MOUNTAIN ISLAND.', event: 'visit:mountain' },
+  { text: 'Help someone find something they lost!', event: 'help' },
   { text: 'Find a SECRET CAVE. They are hidden on every island!', event: 'cave' },
   { text: 'Visit the HAT SHOP in BLOB CITY.', event: 'enter:hats' },
   { text: 'Visit SENSEI in the DOJO.', event: 'enter:dojo' },
