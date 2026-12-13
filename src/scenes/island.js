@@ -21,6 +21,7 @@ export function createIsland(game, island) {
 
   const dock = pointOnCoast(island.dockAngle, 10);
   const spots = island.spots || [];
+  const doors = island.doors || []; // buildings you can walk into
   const people = island.people || [];
   const solids = []; // functions that say "you can't walk here"
   const blocked = (x, y) => coast(x, y) >= 0 || solids.some((s) => s(x, y));
@@ -47,7 +48,7 @@ export function createIsland(game, island) {
     }
 
     // Places where decorations are not allowed (so they don't cover people, pads or the dock)
-    const keepClear = [...people, ...spots.map((s) => ({ x: s.x, y: s.y, r: 60 })), { x: dock.x, y: dock.y, r: 50 }];
+    const keepClear = [...people, ...spots.map((s) => ({ x: s.x, y: s.y, r: 60 })), ...doors.map((d) => ({ x: d.x, y: d.y - 30, r: 70 })), { x: dock.x, y: dock.y, r: 50 }];
     const freeSpot = (margin, extra = () => true) => {
       for (let tries = 0; tries < 2000; tries++) {
         const x = 40 + rand() * (MAP_W - 80), y = 40 + rand() * (MAP_H - 80);
@@ -88,6 +89,8 @@ export function createIsland(game, island) {
   let time = 0;
 
   function nearbyThing() {
+    const door = doors.find((d) => Math.hypot(d.x - blob.x, d.y - blob.y) < 16);
+    if (door) return { label: `SPACE: ${door.label}`, door };
     const person = people.find((p) => Math.hypot(p.x - blob.x, p.y - blob.y) < 30);
     if (person) return { label: `SPACE: TALK TO ${person.name}`, person };
     const spot = spots.find((s) => Math.hypot((s.x - blob.x) / 24, (s.y - blob.y) / 11) < 1);
@@ -97,6 +100,10 @@ export function createIsland(game, island) {
   }
 
   function interact(thing) {
+    if (thing.door) {
+      game.enter(thing.door.goes);
+      return;
+    }
     if (thing.dock) {
       const options = Object.values(ISLANDS)
         .filter((i) => i.id !== island.id)
@@ -120,6 +127,17 @@ export function createIsland(game, island) {
     arrive() {
       blob.x = dock.x;
       blob.y = dock.y - 30;
+      dialog = null;
+      menu = null;
+    },
+
+    // Put the blob just outside a door (after leaving a building)
+    standAtDoor(goes) {
+      const d = doors.find((x) => x.goes === goes);
+      if (d) {
+        blob.x = d.x;
+        blob.y = d.y + 14;
+      }
       dialog = null;
       menu = null;
     },
@@ -192,6 +210,7 @@ export function createIsland(game, island) {
 
       if (island.animate) island.animate(ctx, time, VIEW);
       for (const s of spots) drawText(ctx, s.name, s.x, s.y - 34, { align: 'center', color: '#ffec27' });
+      for (const d of doors) if (d.sign) drawText(ctx, d.sign, d.x, d.y - 74, { align: 'center', color: '#ffec27' });
       ctx.restore();
       if (island.animateScreen) island.animateScreen(ctx, time, VIEW);
 

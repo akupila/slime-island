@@ -30,3 +30,11 @@ A browser game made by a kid (about 9–11 years old) using Claude Code. His dad
 - Commit automatically after every change that works: `jj commit -m "<what changed, in plain words>"`.
   Keep commits small, one feature or fix each, so it's easy to go back.
 - If he wants to undo something ("go back to before X"), find the right change with `jj log` and restore it (e.g. `jj new <change>` or `jj restore --from <change>`), then tell him in simple words what happened.
+
+## Testing shortcuts
+- URL params (see bottom of `src/main.js`): `?play=race|rocks|dance|snow|lava|surf|hoops` starts a challenge,
+  `?island=snowy|volcano|tropical|city` starts on an island, `?go=dojo` opens the dojo, `?at=dojo` stands outside it.
+- Headless screenshot to check a screen (the Chrome extension may not be connected):
+  `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --user-data-dir=<tmp> --window-size=1000,750 --virtual-time-budget=3000 --enable-logging=stderr --screenshot=<tmp>/x.png "http://localhost:5173/?play=race"`
+  (grep stderr for `CONSOLE` to see errors). Game time doesn't advance much headless, so it only shows the first frames.
+- Always run `npx vite build --outDir <tmp>` to catch syntax errors before committing.

@@ -131,6 +131,26 @@ function makeJelly() {
 }
 export const JELLY = makeJelly();
 
+// Sensei, the wise old master of the dojo, with bushy eyebrows and a beard (18 x 15)
+function makeSensei() {
+  const { c, g } = makeBlobBody(18, 15, { body: '#b8c4d6', light: '#e9eef5', dark: '#8d9ab0', outline: '#3d4a5c' });
+  dots(g, '#fff', [[3, 4], [4, 4], [5, 4], [6, 4], [11, 4], [12, 4], [13, 4], [14, 4], [2, 5], [15, 5]]);
+  dots(g, '#3d4a5c', [[4, 6], [5, 6], [6, 6], [11, 6], [12, 6], [13, 6]]); // eyes closed: very wise
+  g.fillStyle = '#fff';
+  g.fillRect(5, 9, 8, 1);
+  g.fillRect(6, 10, 6, 2);
+  g.fillRect(7, 12, 4, 1);
+  g.fillRect(8, 13, 2, 1);
+  // Black belt
+  dots(g, '#222', [[1, 11], [16, 11]]);
+  return c;
+}
+export const SENSEI = makeSensei();
+
+const TROPHY_ROWS = ['..yyyyyyy..', 'yyywyyyyyyy', 'y.ywyyyyy.y', 'y.ywyyyyy.y', '.yyyyyyyyy.', '...yyyyy...', '....yyy....', '.....y.....', '....yyy....', '..ooooooo..', '..ooooooo..'];
+export const TROPHY = makeSprite(TROPHY_ROWS, { y: '#ffd43b', w: '#fff6bf', o: '#8a5a2b' });
+export const TROPHY_EMPTY = makeSprite(TROPHY_ROWS, { y: '#4a3f5c', w: '#4a3f5c', o: '#3a3048' });
+
 export const PLAYER = makePlayer();
 export const BIG_GOO = makeBigGoo();
 export const STONY = makeStony();

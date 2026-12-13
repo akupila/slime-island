@@ -12,6 +12,7 @@ import { createLava } from './scenes/lava.js';
 import { createSurf } from './scenes/surf.js';
 import { createHoops } from './scenes/hoops.js';
 import { createDance, DANCE_TEMPO } from './scenes/dance.js';
+import { createDojo } from './scenes/dojo.js';
 
 // Every challenge: which scene it uses and how fast the music plays
 const CHALLENGES = {
@@ -50,6 +51,26 @@ function getIsland(id) {
 const game = {
   // Medals are saved in the browser, so you keep them when the page reloads
   medals: { race: false, rocks: false, dance: false, snow: false, lava: false, surf: false, hoops: false, ...JSON.parse(localStorage.getItem('medals') || '{}') },
+  // Trophies you got from Sensei in the dojo
+  trophies: JSON.parse(localStorage.getItem('trophies') || '{}'),
+
+  // Remember medals and trophies in the browser, so they stay when the page reloads
+  save() {
+    localStorage.setItem('medals', JSON.stringify(this.medals));
+    localStorage.setItem('trophies', JSON.stringify(this.trophies));
+  },
+
+  // Walk into a building
+  enter(where) {
+    if (where === 'dojo') {
+      setTempo(110);
+      this.scene = createDojo(this, () => {
+        this.scene = getIsland(this.current);
+        this.scene.standAtDoor('dojo');
+        setTempo(ISLANDS[this.current].tempo);
+      });
+    }
+  },
   current: 'slime',
   scene: null,
 
@@ -57,7 +78,7 @@ const game = {
     const done = (won) => {
       if (won) {
         this.medals[id] = true;
-        localStorage.setItem('medals', JSON.stringify(this.medals));
+        this.save();
       }
       this.scene = getIsland(this.current);
       this.scene.returnFromChallenge();
@@ -91,6 +112,8 @@ if (params.get('island') && ISLANDS[params.get('island')]) {
   game.scene = getIsland(game.current);
 }
 if (params.get('play')) game.startChallenge(params.get('play'));
+if (params.get('go')) game.enter(params.get('go')); // e.g. ?go=dojo
+if (params.get('at')) game.scene.standAtDoor?.(params.get('at')); // e.g. ?at=dojo
 
 // Music starts on the first key press (browsers need that). M turns it on/off.
 window.addEventListener('keydown', (e) => {

@@ -14,8 +14,11 @@ const SLIME_SPOTS = [
   { id: 'dance', name: 'DANCING', color: '#c77dff', x: CX, y: CY + 170 },
 ];
 
+const DOJO = { x: CX, y: CY - 160 }; // bottom-middle of the dojo building
+
 const slime = {
   id: 'slime',
+  doors: [{ x: DOJO.x, y: DOJO.y + 2, label: 'ENTER DOJO', sign: 'DOJO', goes: 'dojo' }],
   name: 'SLIME ISLAND',
   hudColor: '#a6ffb0',
   size: 420,
@@ -46,7 +49,9 @@ const slime = {
         : ["Hiii! I'm JELLY, the Dancing Champion!", 'Arrows float up the screen. Press the same arrow key when it touches the top!', 'Feel the beat! Ready?'],
     },
   ],
-  decorate({ g, rand, freeSpot }) {
+  decorate({ g, rand, freeSpot, addSolid }) {
+    drawDojo(g);
+    addSolid((x, y) => x > DOJO.x - 46 && x < DOJO.x + 46 && y > DOJO.y - 60 && y < DOJO.y + 4 && !(Math.abs(x - DOJO.x) < 8 && y > DOJO.y - 2));
     for (let i = 0; i < 18; i++) {
       const { x, y } = freeSpot(30);
       const r = 8 + Math.floor(rand() * 12);
@@ -60,6 +65,55 @@ const slime = {
     }
   },
 };
+
+// The dojo building: paper walls, wooden beams, red pillars and a dark curvy roof
+function drawDojo(g) {
+  const x = DOJO.x, b = DOJO.y;
+  // Shadow and stone steps
+  g.fillStyle = 'rgba(0,0,0,0.2)';
+  g.fillRect(x - 42, b - 2, 84, 6);
+  g.fillStyle = '#9a9a9a';
+  g.fillRect(x - 12, b - 2, 24, 4);
+  // Walls
+  g.fillStyle = '#f1e3c4';
+  g.fillRect(x - 36, b - 34, 72, 32);
+  g.fillStyle = '#8a5a2b';
+  for (let wx = x - 36; wx <= x + 34; wx += 12) g.fillRect(wx, b - 34, 2, 32);
+  g.fillRect(x - 36, b - 20, 72, 2);
+  // Red pillars
+  g.fillStyle = '#c92a2a';
+  g.fillRect(x - 40, b - 36, 5, 34);
+  g.fillRect(x + 35, b - 36, 5, 34);
+  // Door
+  g.fillStyle = '#3b2210';
+  g.fillRect(x - 8, b - 22, 16, 20);
+  g.fillStyle = '#1f1208';
+  g.fillRect(x - 6, b - 20, 12, 18);
+  // Lower roof with curled-up corners
+  g.fillStyle = '#2b2d42';
+  g.fillRect(x - 46, b - 44, 92, 9);
+  g.fillRect(x - 50, b - 48, 6, 6);
+  g.fillRect(x + 44, b - 48, 6, 6);
+  g.fillStyle = '#4a4e69';
+  g.fillRect(x - 46, b - 44, 92, 2);
+  // Upper wall and roof
+  g.fillStyle = '#f1e3c4';
+  g.fillRect(x - 24, b - 52, 48, 8);
+  g.fillStyle = '#8a5a2b';
+  g.fillRect(x - 24, b - 52, 48, 1);
+  g.fillStyle = '#2b2d42';
+  g.fillRect(x - 32, b - 62, 64, 10);
+  g.fillRect(x - 36, b - 66, 6, 6);
+  g.fillRect(x + 30, b - 66, 6, 6);
+  g.fillStyle = '#4a4e69';
+  g.fillRect(x - 32, b - 62, 64, 2);
+  // Gold sign over the door
+  g.fillStyle = '#ffd43b';
+  g.fillRect(x - 10, b - 32, 20, 7);
+  g.fillStyle = '#b8860b';
+  g.fillRect(x - 7, b - 30, 14, 1);
+  g.fillRect(x - 7, b - 28, 14, 1);
+}
 
 // ---------- Snowy Island ----------
 const snowy = {
