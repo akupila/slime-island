@@ -1,0 +1,120 @@
+// All the pixel-art pictures in the game.
+import { makeCanvas, makeSprite, drawSprite, drawShadow } from './pixel.js';
+
+// Draws a blob shape pixel by pixel: round on top, flatter on the bottom.
+function makeBlobBody(w, h, { body, light, dark, outline }) {
+  const [c, g] = makeCanvas(w, h);
+  const mid = h * 0.6;
+  const inside = (x, y) => {
+    if (x < 0 || y < 0 || x >= w || y >= h) return false;
+    const nx = (x + 0.5 - w / 2) / (w / 2);
+    const py = y + 0.5;
+    if (py < mid) return nx * nx + ((py - mid) / mid) ** 2 <= 1;
+    return nx ** 4 + ((py - mid) / (h - mid)) ** 4 <= 1;
+  };
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (!inside(x, y)) continue;
+      const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
+      let color = body;
+      if (edge) color = outline;
+      else if (y > h * 0.78) color = dark;
+      else if ((x - w * 0.28) ** 2 + (y - h * 0.3) ** 2 < (w * 0.1) ** 2) color = light;
+      g.fillStyle = color;
+      g.fillRect(x, y, 1, 1);
+    }
+  }
+  return { c, g, inside };
+}
+
+function dots(g, color, points) {
+  g.fillStyle = color;
+  for (const [x, y] of points) g.fillRect(x, y, 1, 1);
+}
+
+// --- The player: a green blob (16 x 14) ---
+function makePlayer() {
+  const { c, g } = makeBlobBody(16, 14, { body: '#2ecc40', light: '#a6ffb0', dark: '#21a131', outline: '#0f4d17' });
+  dots(g, '#fff', [[4, 5], [5, 5], [4, 6], [5, 6], [4, 7], [5, 7], [10, 5], [11, 5], [10, 6], [11, 6], [10, 7], [11, 7]]);
+  dots(g, '#000', [[5, 6], [5, 7], [11, 6], [11, 7]]);
+  dots(g, '#0f4d17', [[6, 9], [7, 10], [8, 10], [9, 9]]);
+  return c;
+}
+
+// --- Big Goo, the Running Champion: big purple slime with a headband (24 x 20) ---
+function makeBigGoo() {
+  const { c, g, inside } = makeBlobBody(24, 20, { body: '#9b5de5', light: '#d7b8ff', dark: '#7a3fc4', outline: '#3d1466' });
+  // Red headband
+  g.fillStyle = '#ff2e4d';
+  for (let y = 4; y <= 5; y++) for (let x = 1; x < 23; x++) if (inside(x, y) && inside(x - 1, y) && inside(x + 1, y)) g.fillRect(x, y, 1, 1);
+  // Angry eyebrows, eyes and a big grin
+  dots(g, '#3d1466', [[5, 7], [6, 7], [7, 8], [8, 8], [18, 7], [17, 7], [16, 8], [15, 8]]);
+  g.fillStyle = '#fff';
+  g.fillRect(6, 9, 3, 3);
+  g.fillRect(15, 9, 3, 3);
+  dots(g, '#000', [[8, 10], [8, 11], [17, 10], [17, 11]]);
+  g.fillStyle = '#fff';
+  g.fillRect(9, 14, 6, 1);
+  dots(g, '#3d1466', [[8, 14], [15, 14], [9, 15], [10, 15], [11, 15], [12, 15], [13, 15], [14, 15]]);
+  return c;
+}
+
+// --- Stony, the Rock Jumping Champion: a gray rock blob with cool sunglasses (22 x 18) ---
+function makeStony() {
+  const { c, g } = makeBlobBody(22, 18, { body: '#9a9a9a', light: '#d6d6d6', dark: '#707070', outline: '#2e2e2e' });
+  // Cracks and spots so it looks rocky
+  dots(g, '#6b6b6b', [[15, 3], [16, 4], [16, 5], [4, 13], [5, 14], [17, 13], [12, 2]]);
+  // Sunglasses
+  g.fillStyle = '#111';
+  g.fillRect(4, 7, 6, 3);
+  g.fillRect(12, 7, 6, 3);
+  g.fillRect(10, 7, 2, 1);
+  dots(g, '#5ad1ff', [[5, 7], [13, 7]]);
+  // Smirk
+  dots(g, '#2e2e2e', [[9, 13], [10, 13], [11, 13], [12, 12], [13, 12]]);
+  return c;
+}
+
+export const PLAYER = makePlayer();
+export const BIG_GOO = makeBigGoo();
+export const STONY = makeStony();
+
+export const CROWN = makeSprite(
+  ['y...y...y', 'yy.yyy.yy', 'yyyyryyyy', 'ooooooooo'],
+  { y: '#ffd23f', o: '#b8860b', r: '#ff3b3b' },
+);
+
+export const MUSHROOM = makeSprite(
+  ['..kkkk..', '.kpwppk.', 'kppppwpk', 'kpwppppk', '.kkkkkk.', '..ksdk..', '..ksdk..', '..kkkk..'],
+  { k: '#5a1036', p: '#ff4fa3', w: '#fff', s: '#f5f0e1', d: '#c9bfa6' },
+);
+
+export const ROCK = makeSprite(
+  [
+    '....kkkk....',
+    '..kkllrrkk..',
+    '.klllrrrrdk.',
+    '.klrrrrrrdk.',
+    'krrrrrrrrddk',
+    'krrrrrrrdddk',
+    'kdrrrrrddddk',
+    '.kkkkkkkkkk.',
+  ],
+  { k: '#3e3e3e', r: '#8d8d8d', l: '#b8b8b8', d: '#6a6a6a' },
+);
+
+export const MEDAL = makeSprite(
+  ['r.....b', '.r...b.', '..ryb..', '.yyyyy.', '.yyoyy.', '.yyyyy.', '..yyy..'],
+  { r: '#ff2e4d', b: '#29adff', y: '#ffd23f', o: '#b8860b' },
+);
+
+// Draw a character standing with its feet at (x, y).
+// bounce (0..1) squishes it, like it's hopping.
+export function drawCharacter(ctx, sprite, x, y, { flip = false, bounce = 0, hop = 0, crown = false } = {}) {
+  drawShadow(ctx, x, y, sprite.width + 2);
+  const scaleX = 1 + bounce * 0.12;
+  const scaleY = 1 - bounce * 0.12;
+  const top = y - hop;
+  drawSprite(ctx, sprite, x, top, { flip, scaleX, scaleY });
+  if (crown) drawSprite(ctx, CROWN, x, top - Math.round(sprite.height * scaleY) + 2);
+}
