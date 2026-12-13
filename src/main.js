@@ -1,7 +1,7 @@
 // This is where the game starts!
 import '@fontsource/press-start-2p';
 import { input } from './input.js';
-import { startMusic, toggleMusic, setTempo, isMuted } from './music.js';
+import { startMusic, toggleMusic, playSong, setMenuMusic, isMuted } from './music.js';
 import { DIFFICULTIES } from './difficulty.js';
 import { createMenu, updateMenu, drawMenu } from './dialog.js';
 import { ISLANDS } from './islands.js';
@@ -131,7 +131,7 @@ const game = {
   backTo(door) {
     this.scene = getIsland(this.current);
     if (door) this.scene.standAtDoor(door);
-    setTempo(ISLANDS[this.current].tempo);
+    playSong('island', ISLANDS[this.current].tempo);
   },
 
   // Walk into a building or cave
@@ -143,7 +143,8 @@ const game = {
     else if (kind === 'hats') this.scene = createRoom(this, hatShop, leave);
     else if (kind === 'cave') this.scene = createRoom(this, cave(id), leave);
     else return;
-    setTempo(kind === 'cave' ? 90 : 110);
+    if (kind === 'hats') playSong('shop');
+    else playSong('island', kind === 'cave' ? 90 : 110);
     this.note(`enter:${kind}`);
   },
 
@@ -158,12 +159,12 @@ const game = {
       this.save();
       this.scene = getIsland(this.current);
       this.scene.returnFromChallenge();
-      setTempo(ISLANDS[this.current].tempo);
+      playSong('island', ISLANDS[this.current].tempo);
     };
     const challenge = CHALLENGES[id];
     if (!challenge) return;
     this.scene = challenge.create(this, done);
-    setTempo(challenge.tempo);
+    playSong('game', challenge.tempo);
   },
 
   // A 2-player game! No medals or points, just for fun. Then back where you were.
@@ -173,19 +174,19 @@ const game = {
     if (!vs) return;
     this.scene = vs.create(this, () => {
       this.scene = back;
-      setTempo(ISLANDS[this.current].tempo);
+      playSong('island', ISLANDS[this.current].tempo);
     });
-    setTempo(vs.tempo);
+    playSong('party', vs.tempo);
   },
 
   // The ROBO SHOWDOWN against Boltz
   startBoss() {
-    setTempo(190);
+    playSong('game', 190);
     this.scene = createBoss(this, (won) => {
       if (!won) return this.backTo(null);
       this.story = 3;
       this.save();
-      setTempo(150);
+      playSong('island', 150);
       this.scene = createEnding(() => {
         this.addPoints(500);
         this.backTo(null);
@@ -203,12 +204,12 @@ const game = {
   },
 
   sailTo(id) {
-    setTempo(120);
+    playSong('island', 120);
     this.scene = createSail(ISLANDS[id].name, () => {
       this.current = id;
       this.scene = getIsland(id);
       this.scene.arrive();
-      setTempo(ISLANDS[id].tempo);
+      playSong('island', ISLANDS[id].tempo);
       this.note(`visit:${id}`);
     });
   },
@@ -219,12 +220,14 @@ game.scene = getIsland('slime');
 
 // First time playing? Pick a team!
 if (!game.team) {
+  playSong('menu'); // the team picker is like a menu too
   game.scene = createTeamSelect((team, difficulty) => {
     game.team = team;
     game.difficulty = difficulty;
     game.teamPoints = 100;
     game.save();
     game.toast(`WELCOME TO TEAM ${TEAMS[team].name}!`);
+    playSong('island');
     if (game.storyOn) game.startStory();
     else game.scene = getIsland('slime');
   });
@@ -359,6 +362,7 @@ let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
+  setMenuMusic(!!game.menu); // calm menu song while the menu is open
   if (game.menu) {
     // Paused: the game stands still while the menu is open
     updateMenu(game.menu, dt);
