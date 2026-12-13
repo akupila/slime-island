@@ -79,3 +79,38 @@ export function drawDialog(ctx, d) {
     ctx.fillRect(ax + 3, ay + 3, 1, 1);
   }
 }
+
+// A menu to pick from. UP/DOWN to choose, SPACE to pick.
+export function createMenu(title, options, onPick) {
+  return { title, options, index: 0, time: 0, done: false, onPick };
+}
+
+export function updateMenu(m, dt) {
+  if (m.done) return;
+  m.time += dt;
+  if (input.justPressed('ArrowUp') || input.justPressed('KeyW')) m.index = (m.index + m.options.length - 1) % m.options.length;
+  if (input.justPressed('ArrowDown') || input.justPressed('KeyS')) m.index = (m.index + 1) % m.options.length;
+  if (input.justPressed('Space') || input.justPressed('Enter')) {
+    m.done = true;
+    m.onPick(m.options[m.index].value);
+  }
+}
+
+export function drawMenu(ctx, m) {
+  if (m.done) return;
+  const w = 180, h = 26 + m.options.length * 14;
+  const x = 320 - w - 8, y = 240 - h - 8;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#29adff';
+  ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+  ctx.fillStyle = '#1d2b53';
+  ctx.fillRect(x + 3, y + 3, w - 6, h - 6);
+  drawText(ctx, m.title, x + 10, y + 9, { color: '#ffec27', outline: false });
+  m.options.forEach((o, i) => {
+    const oy = y + 24 + i * 14;
+    const selected = i === m.index;
+    if (selected && Math.floor(m.time * 4) % 2 === 0) drawText(ctx, '>', x + 8, oy, { outline: false });
+    drawText(ctx, o.label, x + 20, oy, { color: selected ? '#fff' : '#8b9bb4', outline: false });
+  });
+}

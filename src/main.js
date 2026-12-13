@@ -2,22 +2,33 @@
 import '@fontsource/press-start-2p';
 import { input } from './input.js';
 import { startMusic, toggleMusic, setTempo } from './music.js';
+import { ISLANDS } from './islands.js';
 import { createIsland } from './scenes/island.js';
 import { createRace } from './scenes/race.js';
 import { createRocks } from './scenes/rocks.js';
+import { createSail } from './scenes/sail.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
+const islandScenes = {}; // each island is only built the first time you visit it
+function getIsland(id) {
+  if (!islandScenes[id]) islandScenes[id] = createIsland(game, ISLANDS[id]);
+  return islandScenes[id];
+}
+
 const game = {
   medals: { race: false, rocks: false, dance: false },
+  current: 'slime',
   scene: null,
 
   startChallenge(id) {
     const done = (won) => {
       if (won) this.medals[id] = true;
-      this.backToIsland();
+      this.scene = getIsland(this.current);
+      this.scene.returnFromChallenge();
+      setTempo(ISLANDS[this.current].tempo);
     };
     if (id === 'race') {
       this.scene = createRace(this, done);
@@ -28,19 +39,28 @@ const game = {
     }
   },
 
-  backToIsland() {
-    this.scene = island;
-    island.enter();
-    setTempo(150);
+  sailTo(id) {
+    setTempo(120);
+    this.scene = createSail(ISLANDS[id].name, () => {
+      this.current = id;
+      this.scene = getIsland(id);
+      this.scene.arrive();
+      setTempo(ISLANDS[id].tempo);
+    });
   },
 };
 
-const island = createIsland(game);
-game.scene = island;
+game.scene = getIsland('slime');
 
-// Shortcut for testing: open localhost:5173/?play=race (or ?play=rocks) to jump straight into a challenge
-const play = new URLSearchParams(location.search).get('play');
-if (play) game.startChallenge(play);
+// Shortcuts for testing:
+//   localhost:5173/?play=race (or rocks) jumps straight into a challenge
+//   localhost:5173/?island=snowy (or volcano, tropical, city) starts on another island
+const params = new URLSearchParams(location.search);
+if (params.get('island') && ISLANDS[params.get('island')]) {
+  game.current = params.get('island');
+  game.scene = getIsland(game.current);
+}
+if (params.get('play')) game.startChallenge(params.get('play'));
 
 // Music starts on the first key press (browsers need that). M turns it on/off.
 window.addEventListener('keydown', (e) => {

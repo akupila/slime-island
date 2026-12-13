@@ -75,9 +75,109 @@ function makeStony() {
   return c;
 }
 
+// --- Friendly blobs that live on the other islands (16 x 14) ---
+function makeFriend(colors, extra) {
+  const { c, g, inside } = makeBlobBody(16, 14, colors);
+  dots(g, '#fff', [[4, 5], [5, 5], [4, 6], [5, 6], [4, 7], [5, 7], [10, 5], [11, 5], [10, 6], [11, 6], [10, 7], [11, 7]]);
+  dots(g, '#000', [[4, 6], [4, 7], [10, 6], [10, 7]]);
+  dots(g, colors.outline, [[6, 9], [7, 10], [8, 10], [9, 9]]);
+  extra(g, inside);
+  return c;
+}
+const fillRows = (g, inside, color, y1, y2) => {
+  g.fillStyle = color;
+  for (let y = y1; y <= y2; y++) for (let x = 0; x < 16; x++) if (inside(x, y) && inside(x - 1, y) && inside(x + 1, y)) g.fillRect(x, y, 1, 1);
+};
+
+// Frosty: a snow blob with a red scarf
+export const FROSTY = makeFriend({ body: '#f4f8ff', light: '#fff', dark: '#c9d8ee', outline: '#4a6a8a' }, (g, inside) => {
+  fillRows(g, inside, '#e63946', 11, 12);
+  dots(g, '#e63946', [[11, 13], [12, 13]]);
+});
+// Ember: a lava blob with sooty spots
+export const EMBER = makeFriend({ body: '#ff7b2e', light: '#ffd166', dark: '#d9480f', outline: '#6a1b00' }, (g) => {
+  dots(g, '#6a1b00', [[3, 3], [12, 2], [13, 9], [2, 10]]);
+  dots(g, '#ffd166', [[7, 0], [8, 0], [8, 1]]);
+});
+// Coco: a sunny blob with a flower
+export const COCO = makeFriend({ body: '#ffd43b', light: '#fff3bf', dark: '#f0b400', outline: '#7a5200' }, (g) => {
+  dots(g, '#ff4fa3', [[12, 0], [11, 1], [13, 1], [12, 2]]);
+  dots(g, '#fff', [[12, 1]]);
+});
+// Max: a city blob with a cap
+export const MAX = makeFriend({ body: '#4dabf7', light: '#d0ebff', dark: '#1c7ed6', outline: '#0b3d6b' }, (g, inside) => {
+  fillRows(g, inside, '#e03131', 0, 3);
+  g.fillStyle = '#e03131';
+  g.fillRect(10, 3, 6, 1);
+});
+
 export const PLAYER = makePlayer();
 export const BIG_GOO = makeBigGoo();
 export const STONY = makeStony();
+
+export const PINE = makeSprite(
+  [
+    '.....w.....',
+    '....www....',
+    '...wwgww...',
+    '....ggg....',
+    '...gwwwg...',
+    '..wwgggww..',
+    '...ggggg...',
+    '..ggwwwgg..',
+    '.wwgggggww.',
+    '..ggggggg..',
+    '.ggggggggg.',
+    'ggggggggggg',
+    '....ttt....',
+    '....ttt....',
+  ],
+  { w: '#ffffff', g: '#1f6b45', t: '#6b4226' },
+);
+
+export const PALM = makeSprite(
+  [
+    '...llll.llll...',
+    '.lllllllllllll.',
+    'll..lllllll..ll',
+    'l..ll.ttt.ll..l',
+    '..l...tct...l..',
+    '......ttt......',
+    '.......tt......',
+    '.......tt......',
+    '......tt.......',
+    '......tt.......',
+    '......tt.......',
+    '.....tt........',
+    '.....tt........',
+    '.....tt........',
+    '....tttt.......',
+  ],
+  { l: '#2fbf4a', t: '#a0703c', c: '#6b3e1e' },
+);
+
+// A little sailing boat, drawn with its bottom-middle at (x, y)
+export function drawBoat(ctx, x, y, bob = 0) {
+  x = Math.round(x);
+  y = Math.round(y + bob);
+  // Sail
+  ctx.fillStyle = '#fff';
+  for (let i = 0; i < 16; i++) ctx.fillRect(x + 1, y - 30 + i, Math.floor(i * 0.8) + 1, 1);
+  ctx.fillStyle = '#ff2e4d';
+  ctx.fillRect(x + 1, y - 18, 11, 2);
+  // Mast
+  ctx.fillStyle = '#5e3818';
+  ctx.fillRect(x, y - 32, 1, 24);
+  // Hull
+  ctx.fillStyle = '#3b2210';
+  ctx.fillRect(x - 15, y - 9, 30, 1);
+  ctx.fillStyle = '#8a5a2b';
+  ctx.fillRect(x - 14, y - 8, 28, 4);
+  ctx.fillRect(x - 12, y - 4, 24, 2);
+  ctx.fillRect(x - 10, y - 2, 20, 2);
+  ctx.fillStyle = '#b07a43';
+  ctx.fillRect(x - 14, y - 8, 28, 1);
+}
 
 export const CROWN = makeSprite(
   ['y...y...y', 'yy.yyy.yy', 'yyyyryyyy', 'ooooooooo'],
