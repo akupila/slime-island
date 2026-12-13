@@ -1,7 +1,8 @@
 // The Running Race: you vs BIG GOO! You run by yourself, press SPACE to jump.
-import { input } from '../input.js';
+import { input, P1, P2 } from '../input.js';
+import { createVersusEnd } from '../versus.js';
 import { byDifficulty } from '../difficulty.js';
-import { PLAYER, BIG_GOO, ROCK, drawCharacter } from '../sprites.js';
+import { PLAYER, PLAYER2, BIG_GOO, ROCK, drawCharacter } from '../sprites.js';
 import { VIEW, drawSprite, drawText, pixelEllipse } from '../pixel.js';
 import { createDialog, updateDialog, drawDialog } from '../dialog.js';
 
@@ -25,12 +26,14 @@ function makeObstacles() {
   return list;
 }
 
-export function createRace(game, onFinish) {
+// versus = true: 2 players! Player 2 (arrow keys) runs in the back lane instead of Big Goo.
+export function createRace(game, onFinish, versus = false) {
   // How hard is it? (Easy / Normal / Hard)
   CHAMP_SPEED = byDifficulty(game, { easy: 98, normal: 108, hard: 117 });
   const obstacles = makeObstacles();
   const you = { x: 20, y: 0, vy: 0, slow: 0 };
-  const champ = { x: 20, y: 0, vy: 0 };
+  const champ = { x: 20, y: 0, vy: 0, slow: 0 };
+  let versusEnd = null;
   const pops = []; // little words like "SPLAT!"
   let phase = 'countdown';
   let clock = 3.99;
@@ -70,25 +73,33 @@ export function createRace(game, onFinish) {
       if (phase === 'running') {
         clock -= dt; // keeps the "GO!" on screen for a moment
 
-        // You
-        you.slow -= dt;
-        you.x += (you.slow > 0 ? SLOW_SPEED : YOUR_SPEED) * dt;
-        if (input.justPressed('Space') || input.justPressed('ArrowUp') || input.justPressed('KeyW')) jump(you);
-        fall(you, dt);
-        for (const o of obstacles) {
-          const touching = you.x + 6 > o.x && you.x - 6 < o.x + o.w && you.y < o.h;
-          if (touching && !o.hitYou) {
-            o.hitYou = true;
-            you.slow = 0.7;
-            pops.push({ text: o.rock ? 'BONK!' : 'SPLAT!', x: you.x, y: LANE_YOU - 30, t: 0 });
+        // A runner: moves forward, jumps, and gets slow when bumping into things
+        const run = (r, jumpPressed, hitKey, lane) => {
+          r.slow -= dt;
+          r.x += (r.slow > 0 ? SLOW_SPEED : YOUR_SPEED) * dt;
+          if (jumpPressed) jump(r);
+          fall(r, dt);
+          for (const o of obstacles) {
+            const touching = r.x + 6 > o.x && r.x - 6 < o.x + o.w && r.y < o.h;
+            if (touching && !o[hitKey]) {
+              o[hitKey] = true;
+              r.slow = 0.7;
+              pops.push({ text: o.rock ? 'BONK!' : 'SPLAT!', x: r.x, y: lane - 30, t: 0 });
+            }
           }
-        }
+        };
 
-        // Big Goo jumps over everything perfectly
-        champ.x += CHAMP_SPEED * dt;
-        const next = obstacles.find((o) => o.x + o.w > champ.x);
-        if (next && next.x - champ.x < 24) jump(champ);
-        fall(champ, dt);
+        if (versus) {
+          run(you, input.justPressed(P1.up), 'hitYou', LANE_YOU);
+          run(champ, input.justPressed(P2.up), 'hitP2', LANE_CHAMP);
+        } else {
+          run(you, input.justPressed('Space') || input.justPressed('ArrowUp') || input.justPressed('KeyW'), 'hitYou', LANE_YOU);
+          // Big Goo jumps over everything perfectly
+          champ.x += CHAMP_SPEED * dt;
+          const next = obstacles.find((o) => o.x + o.w > champ.x);
+          if (next && next.x - champ.x < 24) jump(champ);
+          fall(champ, dt);
+        }
 
         if (you.x >= TRACK) finish('you');
         else if (champ.x >= TRACK) finish('champ');
@@ -97,6 +108,11 @@ export function createRace(game, onFinish) {
 
       // phase === 'done'
       clock += dt;
+      if (versus) {
+        if (!versusEnd) versusEnd = createVersusEnd(winner === 'you' ? 1 : 2, () => onFinish(false));
+        versusEnd.update(dt);
+        return;
+      }
       if (!dialog && clock > 1.5) {
         const won = winner === 'you';
         const lines = won
@@ -108,7 +124,8 @@ export function createRace(game, onFinish) {
     },
 
     draw(ctx) {
-      const cam = Math.round(Math.max(0, you.x - 90));
+      // In 2-player mode the camera follows whoever is behind, so you can see both
+      const cam = Math.round(Math.max(0, (versus ? Math.min(you.x, champ.x) : you.x) - 90));
 
       // Sky
       ctx.fillStyle = '#7ec8ff';
@@ -181,7 +198,7 @@ export function createRace(game, onFinish) {
 
       // Runners
       const runBounce = (r, speed) => (r.y > 0 ? 0 : Math.abs(Math.sin(time * speed)));
-      drawCharacter(ctx, BIG_GOO, champ.x - cam, LANE_CHAMP, { hop: champ.y, bounce: phase === 'running' ? runBounce(champ, 14) : 0, crown: true });
+      drawCharacter(ctx, versus ? PLAYER2 : BIG_GOO, champ.x - cam, LANE_CHAMP, { hop: champ.y, bounce: phase === 'running' ? runBounce(champ, 14) : 0, crown: !versus });
       drawCharacter(ctx, PLAYER, you.x - cam, LANE_YOU, { hop: you.y, bounce: phase === 'running' ? runBounce(you, 16) : 0 });
       if (you.slow > 0) {
         // Dizzy stars
@@ -200,7 +217,7 @@ export function createRace(game, onFinish) {
       ctx.fillStyle = '#1d2b53';
       ctx.fillRect(40, 12, VIEW.width - 80, 4);
       const pos = (r) => 40 + Math.round((VIEW.width - 84) * Math.min(1, r.x / TRACK));
-      ctx.fillStyle = '#9b5de5';
+      ctx.fillStyle = versus ? '#ff70c0' : '#9b5de5';
       ctx.fillRect(pos(champ), 8, 4, 12);
       ctx.fillStyle = '#2ecc40';
       ctx.fillRect(pos(you), 8, 4, 12);
@@ -213,13 +230,14 @@ export function createRace(game, onFinish) {
       } else if (phase === 'running' && clock > 0) {
         drawText(ctx, 'GO!', VIEW.width / 2, 70, { align: 'center', size: 16, color: '#2ecc40' });
       } else if (phase === 'running' && time < 7) {
-        drawText(ctx, 'SPACE = JUMP', VIEW.width / 2, 70, { align: 'center' });
-      } else if (phase === 'done') {
+        drawText(ctx, versus ? 'P1: W = JUMP    P2: UP = JUMP' : 'SPACE = JUMP', VIEW.width / 2, 70, { align: 'center' });
+      } else if (phase === 'done' && !versus) {
         const won = winner === 'you';
         drawText(ctx, won ? 'YOU WIN!' : 'BIG GOO WINS...', VIEW.width / 2, 70, { align: 'center', size: 16, color: won ? '#ffec27' : '#ff6b6b' });
       }
 
       if (dialog) drawDialog(ctx, dialog);
+      if (versusEnd) versusEnd.draw(ctx);
     },
   };
 }

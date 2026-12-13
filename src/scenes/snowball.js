@@ -1,7 +1,8 @@
 // Snowball Fight: you vs FROSTY! Hit Frosty 7 times before Frosty hits you 7 times.
-import { input } from '../input.js';
+import { input, P1, P2 } from '../input.js';
+import { createVersusEnd } from '../versus.js';
 import { byDifficulty } from '../difficulty.js';
-import { PLAYER, FROSTY, drawCharacter } from '../sprites.js';
+import { PLAYER, PLAYER2, FROSTY, drawCharacter } from '../sprites.js';
 import { VIEW, drawText } from '../pixel.js';
 import { createDialog, updateDialog, drawDialog } from '../dialog.js';
 
@@ -10,7 +11,8 @@ let THROW_WAIT = 0.9; // how long Frosty waits between throws (set by the diffic
 const YOUR_Y = 212;
 const FROSTY_Y = 72;
 
-export function createSnowball(game, onFinish) {
+// versus = true: 2 players! Player 2 (arrow keys) is at the top instead of Frosty.
+export function createSnowball(game, onFinish, versus = false) {
   // How hard is it? (Easy / Normal / Hard)
   THROW_WAIT = byDifficulty(game, { easy: 1.6, normal: 0.9, hard: 0.5 });
   const you = { x: VIEW.width / 2, frozen: 0, cooldown: 0, facing: 1, anim: 0, score: 0 };
@@ -22,6 +24,7 @@ export function createSnowball(game, onFinish) {
   let time = 0;
   let dialog = null;
   let won = false;
+  let versusEnd = null;
 
   const hits = (ball, x, y) => Math.abs(ball.x - x) < 10 && Math.abs(ball.y - (y - 7)) < 9;
 
@@ -43,23 +46,35 @@ export function createSnowball(game, onFinish) {
         you.cooldown -= dt;
         if (you.frozen <= 0) {
           let dx = 0;
-          if (input.left()) dx -= 1;
-          if (input.right()) dx += 1;
+          if (versus ? input.held(P1.left) : input.left()) dx -= 1;
+          if (versus ? input.held(P1.right) : input.right()) dx += 1;
           you.x = Math.max(16, Math.min(VIEW.width - 16, you.x + dx * 110 * dt));
           if (dx) {
             you.facing = dx;
             you.anim += dt * 14;
           }
-          if (input.justPressed('Space') && you.cooldown <= 0) {
+          if ((versus ? input.justPressed(P1.up) : input.justPressed('Space')) && you.cooldown <= 0) {
             balls.push({ x: you.x, y: YOUR_Y - 14, vy: -230, from: 'you' });
             you.cooldown = 0.4;
           }
         }
 
-        // Frosty runs around, tries to line up with you, and sometimes dodges
+        // Player 2 (in 2-player mode)
         frosty.frozen -= dt;
         frosty.throwIn -= dt;
-        if (frosty.frozen <= 0) {
+        if (versus && frosty.frozen <= 0) {
+          let dx = 0;
+          if (input.held(P2.left)) dx -= 1;
+          if (input.held(P2.right)) dx += 1;
+          frosty.x = Math.max(16, Math.min(VIEW.width - 16, frosty.x + dx * 110 * dt));
+          if (dx) frosty.anim += dt * 14;
+          if (input.justPressed(P2.down) && frosty.throwIn <= 0) {
+            balls.push({ x: frosty.x, y: FROSTY_Y, vy: 230, from: 'frosty' });
+            frosty.throwIn = 0.4;
+          }
+        }
+        // Frosty runs around, tries to line up with you, and sometimes dodges
+        if (!versus && frosty.frozen <= 0) {
           if (Math.abs(frosty.x - frosty.target) < 3) {
             frosty.target = Math.random() < 0.6 ? you.x + (Math.random() - 0.5) * 40 : 20 + Math.random() * (VIEW.width - 40);
           }
@@ -108,6 +123,11 @@ export function createSnowball(game, onFinish) {
 
       // phase === 'done'
       clock += dt;
+      if (versus) {
+        if (!versusEnd) versusEnd = createVersusEnd(you.score >= TO_WIN ? 1 : 2, () => onFinish(false));
+        versusEnd.update(dt);
+        return;
+      }
       if (!dialog && clock > 1.2) {
         const lines = won
           ? ['Brrr... you got me good!', "You're the new SNOWBALL CHAMPION!", 'Take the SNOW MEDAL!']
@@ -134,7 +154,7 @@ export function createSnowball(game, onFinish) {
         ctx.fillRect(tx, ty + 5, 8, 3);
       }
 
-      drawCharacter(ctx, FROSTY, frosty.x, FROSTY_Y, { bounce: frosty.frozen > 0 ? 0 : Math.abs(Math.sin(frosty.anim)) / 2, crown: !game.medals.snow });
+      drawCharacter(ctx, versus ? PLAYER2 : FROSTY, frosty.x, FROSTY_Y, { bounce: frosty.frozen > 0 ? 0 : Math.abs(Math.sin(frosty.anim)) / 2, crown: !versus && !game.medals.snow });
       drawCharacter(ctx, PLAYER, you.x, YOUR_Y, { flip: you.facing < 0, bounce: you.frozen > 0 ? 0 : Math.abs(Math.sin(you.anim)) / 2 });
 
       // Frozen in an ice block!
@@ -150,16 +170,17 @@ export function createSnowball(game, onFinish) {
       }
       for (const p of pops) if (p.t < 0.8) drawText(ctx, p.text, p.x, p.y - p.t * 20, { align: 'center', color: '#29adff' });
 
-      drawText(ctx, `YOU ${you.score}`, 8, 8, { color: '#2ecc40' });
-      drawText(ctx, `FROSTY ${frosty.score}`, VIEW.width - 8, 8, { align: 'right', color: '#e63946' });
+      drawText(ctx, `${versus ? 'P1' : 'YOU'} ${you.score}`, 8, 8, { color: '#2ecc40' });
+      drawText(ctx, `${versus ? 'P2' : 'FROSTY'} ${frosty.score}`, VIEW.width - 8, 8, { align: 'right', color: versus ? '#ff70c0' : '#e63946' });
       drawText(ctx, `FIRST TO ${TO_WIN}`, VIEW.width / 2, 8, { align: 'center', color: '#ccc' });
 
       if (phase === 'countdown') drawText(ctx, String(Math.floor(clock)), VIEW.width / 2, 110, { align: 'center', size: 16, color: '#ffec27' });
       else if (phase === 'play' && clock > 0) drawText(ctx, 'GO!', VIEW.width / 2, 110, { align: 'center', size: 16, color: '#2ecc40' });
-      else if (phase === 'play' && clock > -4) drawText(ctx, 'ARROWS = MOVE  SPACE = THROW', VIEW.width / 2, 120, { align: 'center' });
-      else if (phase === 'done') drawText(ctx, won ? 'YOU WIN!' : 'FROSTY WINS...', VIEW.width / 2, 110, { align: 'center', size: 16, color: won ? '#ffec27' : '#e63946' });
+      else if (phase === 'play' && clock > -4) drawText(ctx, versus ? 'P1: A D + W   P2: LEFT RIGHT + DOWN' : 'ARROWS = MOVE  SPACE = THROW', VIEW.width / 2, 120, { align: 'center' });
+      else if (phase === 'done' && !versus) drawText(ctx, won ? 'YOU WIN!' : 'FROSTY WINS...', VIEW.width / 2, 110, { align: 'center', size: 16, color: won ? '#ffec27' : '#e63946' });
 
       if (dialog) drawDialog(ctx, dialog);
+      if (versusEnd) versusEnd.draw(ctx);
     },
   };
 }

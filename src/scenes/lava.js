@@ -1,7 +1,8 @@
 // Lava Dodge: lava balls fall from the volcano. Dodge them longer than EMBER!
-import { input } from '../input.js';
+import { input, P1, P2 } from '../input.js';
+import { createVersusEnd } from '../versus.js';
 import { byDifficulty } from '../difficulty.js';
-import { PLAYER, EMBER, drawCharacter } from '../sprites.js';
+import { PLAYER, PLAYER2, EMBER, drawCharacter } from '../sprites.js';
 import { VIEW, drawText, pixelEllipse } from '../pixel.js';
 import { createDialog, updateDialog, drawDialog } from '../dialog.js';
 
@@ -10,10 +11,14 @@ const FALL_TIME = 1.1; // how long you see the shadow before the lava lands
 const TOP = 44;
 const BOTTOM = 226;
 
-export function createLava(game, onFinish) {
+// versus = true: 2 players dodge at the same time. Last blob standing wins!
+export function createLava(game, onFinish, versus = false) {
   // How hard is it? (Easy / Normal / Hard)
   EMBER_RECORD = byDifficulty(game, { easy: 20, normal: 30, hard: 40 });
-  const you = { x: VIEW.width / 2, y: 150, facing: 1, anim: 0, hearts: 3, safe: 0 };
+  const you = { x: VIEW.width / 2 - (versus ? 40 : 0), y: 150, facing: 1, anim: 0, hearts: 3, safe: 0, keys: P1, sprite: PLAYER };
+  const p2 = { x: VIEW.width / 2 + 40, y: 150, facing: -1, anim: 0, hearts: 3, safe: 0, keys: P2, sprite: PLAYER2 };
+  const players = versus ? [you, p2] : [you];
+  let versusEnd = null;
   const lava = []; // falling lava balls
   const splats = [];
   let spawnIn = 1;
@@ -41,28 +46,31 @@ export function createLava(game, onFinish) {
       if (phase === 'play') {
         clock -= dt;
         survived += dt;
-        you.safe -= dt;
-
-        let dx = 0, dy = 0;
-        if (input.left()) dx -= 1;
-        if (input.right()) dx += 1;
-        if (input.up()) dy -= 1;
-        if (input.down()) dy += 1;
-        if (dx || dy) {
-          const len = Math.hypot(dx, dy);
-          you.x = Math.max(left + 8, Math.min(right() - 8, you.x + (dx / len) * 100 * dt));
-          you.y = Math.max(TOP + 14, Math.min(BOTTOM, you.y + (dy / len) * 100 * dt));
-          if (dx) you.facing = dx;
-          you.anim += dt * 14;
+        for (const p of players) {
+          p.safe -= dt;
+          if (p.hearts <= 0) continue;
+          let dx = 0, dy = 0;
+          if (versus ? input.held(p.keys.left) : input.left()) dx -= 1;
+          if (versus ? input.held(p.keys.right) : input.right()) dx += 1;
+          if (versus ? input.held(p.keys.up) : input.up()) dy -= 1;
+          if (versus ? input.held(p.keys.down) : input.down()) dy += 1;
+          if (dx || dy) {
+            const len = Math.hypot(dx, dy);
+            p.x = Math.max(left + 8, Math.min(right() - 8, p.x + (dx / len) * 100 * dt));
+            p.y = Math.max(TOP + 14, Math.min(BOTTOM, p.y + (dy / len) * 100 * dt));
+            if (dx) p.facing = dx;
+            p.anim += dt * 14;
+          }
         }
 
         // More and more lava as time goes on
         spawnIn -= dt;
         if (spawnIn <= 0) {
           const aimAtYou = Math.random() < 0.5;
+          const target = players.filter((p) => p.hearts > 0)[Math.floor(Math.random() * players.filter((p) => p.hearts > 0).length)] || you;
           lava.push({
-            x: aimAtYou ? you.x + (Math.random() - 0.5) * 50 : left + 10 + Math.random() * (right() - left - 20),
-            y: aimAtYou ? you.y + (Math.random() - 0.5) * 30 : TOP + 14 + Math.random() * (BOTTOM - TOP - 14),
+            x: aimAtYou ? target.x + (Math.random() - 0.5) * 50 : left + 10 + Math.random() * (right() - left - 20),
+            y: aimAtYou ? target.y + (Math.random() - 0.5) * 30 : TOP + 14 + Math.random() * (BOTTOM - TOP - 14),
             t: 0,
           });
           spawnIn = Math.max(0.25, 1.0 - survived * 0.025);
@@ -73,16 +81,27 @@ export function createLava(game, onFinish) {
           if (l.t >= FALL_TIME && !l.landed) {
             l.landed = true;
             splats.push({ x: l.x, y: l.y, t: 0 });
-            const hit = Math.hypot((you.x - l.x) / 14, (you.y - l.y) / 8) < 1;
-            if (hit && you.safe <= 0) {
-              you.hearts--;
-              you.safe = 1.2;
-              splats.push({ x: you.x, y: you.y - 30, t: 0, text: 'HOT HOT HOT!' });
+            for (const p of players) {
+              const hit = p.hearts > 0 && Math.hypot((p.x - l.x) / 14, (p.y - l.y) / 8) < 1;
+              if (hit && p.safe <= 0) {
+                p.hearts--;
+                p.safe = 1.2;
+                splats.push({ x: p.x, y: p.y - 30, t: 0, text: 'HOT HOT HOT!' });
+              }
             }
           }
         }
         for (let i = lava.length - 1; i >= 0; i--) if (lava[i].landed) lava.splice(i, 1);
 
+        if (versus) {
+          // Last blob standing wins! (Both still going after 60 seconds = tie)
+          if (you.hearts <= 0 || p2.hearts <= 0 || survived >= 60) {
+            phase = 'done';
+            const winner = you.hearts > p2.hearts ? 1 : p2.hearts > you.hearts ? 2 : 0;
+            versusEnd = createVersusEnd(winner, () => onFinish(false));
+          }
+          return;
+        }
         if (you.hearts <= 0 || survived >= 60) {
           phase = 'done';
           won = survived > EMBER_RECORD;
@@ -92,6 +111,10 @@ export function createLava(game, onFinish) {
       }
 
       clock += dt;
+      if (versusEnd) {
+        versusEnd.update(dt);
+        return;
+      }
       if (!dialog && clock > 1.2) {
         const s = survived.toFixed(1);
         const lines = won
@@ -128,8 +151,11 @@ export function createLava(game, onFinish) {
         pixelEllipse(ctx, s.x, s.y, 6, 3, s.t < 0.6 ? '#ffd43b' : '#6a2a10');
       }
 
-      if (you.safe <= 0 || Math.floor(time * 12) % 2 === 0) {
-        drawCharacter(ctx, PLAYER, you.x, you.y, { flip: you.facing < 0, bounce: Math.abs(Math.sin(you.anim)) / 2 });
+      for (const p of players) {
+        if (p.hearts <= 0) continue; // out of the game
+        if (p.safe <= 0 || Math.floor(time * 12) % 2 === 0) {
+          drawCharacter(ctx, p.sprite, p.x, p.y, { flip: p.facing < 0, bounce: Math.abs(Math.sin(p.anim)) / 2 });
+        }
       }
 
       // Falling lava balls
@@ -147,12 +173,12 @@ export function createLava(game, onFinish) {
       for (const s of splats) if (s.text && s.t < 0.8) drawText(ctx, s.text, s.x, s.y - s.t * 20, { align: 'center', color: '#ffd43b' });
 
       // Ember watches from the corner
-      drawCharacter(ctx, EMBER, VIEW.width - 30, TOP + 18, { flip: true, bounce: (Math.sin(time * 4) + 1) / 4, crown: !game.medals.lava });
+      if (!versus) drawCharacter(ctx, EMBER, VIEW.width - 30, TOP + 18, { flip: true, bounce: (Math.sin(time * 4) + 1) / 4, crown: !game.medals.lava });
 
-      // Hearts and timer
-      for (let i = 0; i < 3; i++) {
-        ctx.fillStyle = i < you.hearts ? '#ff2e4d' : '#444';
-        const hx = 8 + i * 12;
+      // Hearts and timer (in 2-player mode, Player 2's hearts are on the right)
+      for (let n = 0; n < players.length; n++) for (let i = 0; i < 3; i++) {
+        ctx.fillStyle = i < players[n].hearts ? (n === 0 ? '#ff2e4d' : '#ff70c0') : '#444';
+        const hx = n === 0 ? 8 + i * 12 : VIEW.width - 15 - i * 12;
         ctx.fillRect(hx, 10, 3, 2);
         ctx.fillRect(hx + 4, 10, 3, 2);
         ctx.fillRect(hx, 12, 7, 2);
@@ -161,13 +187,15 @@ export function createLava(game, onFinish) {
         ctx.fillRect(hx + 3, 16, 1, 1);
       }
       drawText(ctx, `TIME ${survived.toFixed(1)}`, VIEW.width / 2, 8, { align: 'center', color: survived > EMBER_RECORD ? '#ffec27' : '#fff' });
-      drawText(ctx, `EMBER ${EMBER_RECORD}`, VIEW.width - 8, 8, { align: 'right', color: '#ccc' });
+      if (!versus) drawText(ctx, `EMBER ${EMBER_RECORD}`, VIEW.width - 8, 8, { align: 'right', color: '#ccc' });
 
       if (phase === 'countdown') drawText(ctx, String(Math.floor(clock)), VIEW.width / 2, 110, { align: 'center', size: 16, color: '#ffec27' });
+      else if (phase === 'play' && clock > -2 && versus) drawText(ctx, 'P1: W A S D    P2: ARROWS', VIEW.width / 2, 110, { align: 'center' });
       else if (phase === 'play' && clock > 0) drawText(ctx, 'DODGE!', VIEW.width / 2, 110, { align: 'center', size: 16, color: '#ffec27' });
-      else if (phase === 'done') drawText(ctx, won ? 'NEW RECORD!' : 'OUCH...', VIEW.width / 2, 110, { align: 'center', size: 16, color: won ? '#ffec27' : '#ff6b6b' });
+      else if (phase === 'done' && !versus) drawText(ctx, won ? 'NEW RECORD!' : 'OUCH...', VIEW.width / 2, 110, { align: 'center', size: 16, color: won ? '#ffec27' : '#ff6b6b' });
 
       if (dialog) drawDialog(ctx, dialog);
+      if (versusEnd) versusEnd.draw(ctx);
     },
   };
 }

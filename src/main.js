@@ -149,6 +149,17 @@ const game = {
     setTempo(challenge.tempo);
   },
 
+  // A 2-player game! No medals or points, just for fun. Then back where you were.
+  startVersus(id) {
+    const back = this.scene;
+    const challenge = CHALLENGES[id];
+    this.scene = challenge.create(this, () => {
+      this.scene = back;
+      setTempo(ISLANDS[this.current].tempo);
+    }, true);
+    setTempo(challenge.tempo);
+  },
+
   // The ROBO SHOWDOWN against Boltz
   startBoss() {
     setTempo(190);
@@ -222,6 +233,7 @@ if (params.get('island') && ISLANDS[params.get('island')]) {
   game.scene = getIsland(game.current);
 }
 if (params.get('play')) game.startChallenge(params.get('play'));
+if (params.get('vs')) game.startVersus(params.get('vs')); // ?vs=race|snow|lava
 if (params.get('go')) game.enter(params.get('go'));
 if (params.get('boss')) game.startBoss(); // ?boss=1
 if (params.get('menu')) openMenu(); // ?menu=1 opens the menu
@@ -233,6 +245,7 @@ function openMenu(index = 0) {
   const level = DIFFICULTIES[game.difficulty].name;
   game.menu = createMenu('MENU', [
     { label: 'KEEP PLAYING', value: 'resume' },
+    { label: '2 PLAYERS', value: 'versus' },
     { label: `MUSIC: ${isMuted() ? 'OFF' : 'ON'}`, value: 'music' },
     { label: `LEVEL: ${level}`, value: 'difficulty' },
     { label: `STORY: ${game.storyOn ? 'ON' : 'OFF'}`, value: 'story' },
@@ -241,18 +254,34 @@ function openMenu(index = 0) {
     game.menu = null;
     if (choice === 'music') {
       toggleMusic();
-      openMenu(1);
+      openMenu(2);
     } else if (choice === 'difficulty') {
       const ids = Object.keys(DIFFICULTIES);
       game.difficulty = ids[(ids.indexOf(game.difficulty) + 1) % ids.length];
       game.save();
-      openMenu(2);
+      openMenu(3);
     } else if (choice === 'story') {
       game.storyOn = !game.storyOn;
       game.save();
       // Turning the story on for the first time? Play the intro!
       if (game.storyOn && game.story === 0) game.startStory();
-      else openMenu(3);
+      else openMenu(4);
+    } else if (choice === 'versus') {
+      // Only from an island (not in the middle of another game)
+      if (!game.scene.island) {
+        game.toast('FINISH THIS GAME FIRST!');
+        return;
+      }
+      game.menu = createMenu('2 PLAYERS', [
+        { label: 'RUNNING RACE', value: 'race' },
+        { label: 'SNOWBALL FIGHT', value: 'snow' },
+        { label: 'LAVA DODGE', value: 'lava' },
+        { label: 'GO BACK', value: 'back' },
+      ], (pick) => {
+        game.menu = null;
+        if (pick === 'back') openMenu(1);
+        else game.startVersus(pick);
+      });
     } else if (choice === 'reset') {
       game.menu = createMenu('RESET ALL?', [
         { label: 'NO, GO BACK', value: 'no' },
@@ -264,7 +293,7 @@ function openMenu(index = 0) {
           for (const key of ['medals', 'trophies', 'progress']) localStorage.removeItem(key);
           location.href = location.pathname;
         } else {
-          openMenu(4);
+          openMenu(5);
         }
       });
     }
