@@ -67,8 +67,14 @@ const snowy = {
   beach: ['#bfe6ff', '#9fd4f5'],
   water: ['#2b6cb0', '#4f8fd0'],
   tempo: 135,
+  spots: [{ id: 'snow', name: 'SNOWBALL FIGHT', color: '#74c0fc', x: CX - 74, y: CY + 20 }],
   people: [
-    { name: 'FROSTY', sprite: FROSTY, x: CX - 40, y: CY + 20, lines: () => ['Brrr! Welcome to SNOWY ISLAND!', 'The ice ponds are super slippery. Someday we might have ice sports here!'] },
+    {
+      name: 'FROSTY', sprite: FROSTY, x: CX - 40, y: CY + 20, challenge: 'snow',
+      lines: (medals) => medals.snow
+        ? ['Back for more snowballs? Bring it on!']
+        : ['Brrr! Welcome to SNOWY ISLAND!', "I'm FROSTY, the Snowball Fight Champion!", 'ARROWS to move, SPACE to throw. First to 7 hits wins!'],
+    },
   ],
   decorate({ g, rand, freeSpot, addSolid }) {
     for (let i = 0; i < 6; i++) {
@@ -109,8 +115,14 @@ const volcano = {
   beach: ['#2b2b2b', '#444'],
   water: ['#1f5f8b', '#3a7cab'],
   tempo: 165,
+  spots: [{ id: 'lava', name: 'LAVA DODGE', color: '#ff6a00', x: CX + 36, y: CY + 40 }],
   people: [
-    { name: 'EMBER', sprite: EMBER, x: CX + 70, y: CY + 40, lines: () => ['Hey! Careful, the lava is HOT!', 'Blobs are not allowed to touch it.', "The volcano is sleeping right now... I think."] },
+    {
+      name: 'EMBER', sprite: EMBER, x: CX + 70, y: CY + 40, challenge: 'lava',
+      lines: (medals) => medals.lava
+        ? ['The volcano is grumbling again... Ready to dodge?']
+        : ['Hey! Careful, the lava is HOT!', "I'm EMBER, the Lava Dodge Champion.", 'The volcano spits lava balls. Watch the red shadows and dodge! Can you last longer than me?'],
+    },
   ],
   decorate({ g, rand, freeSpot, addSolid }) {
     // The big volcano
@@ -177,8 +189,14 @@ const tropical = {
   beach: ['#ffe8a3', '#f2d27a'],
   water: ['#22b8c9', '#6fe0e8'],
   tempo: 140,
+  spots: [{ id: 'surf', name: 'SURFING', color: '#22b8c9', x: CX - 4, y: CY - 20 }],
   people: [
-    { name: 'COCO', sprite: COCO, x: CX + 30, y: CY - 20, lines: () => ['Aloha! Welcome to TROPICAL ISLAND!', 'The sun is warm and the waves are perfect.', 'Maybe one day we will have a surfing contest!'] },
+    {
+      name: 'COCO', sprite: COCO, x: CX + 30, y: CY - 20, challenge: 'surf',
+      lines: (medals) => medals.surf
+        ? ['Surf is up, dude! Ready to ride?']
+        : ['Aloha! Welcome to TROPICAL ISLAND!', "I'm COCO, the Surfing Champion!", 'Press SPACE to jump off the wave. Hold LEFT or RIGHT to flip, and let go to land upright!'],
+    },
   ],
   decorate({ g, rand, freeSpot, addSolid }) {
     for (let i = 0; i < 22; i++) {
@@ -208,8 +226,14 @@ const city = {
   beach: ['#d0d4d8', '#bfc4c9'],
   water: ['#3a7ca5', '#5a9cc5'],
   tempo: 155,
+  spots: [{ id: 'hoops', name: 'BASKETBALL', color: '#ff8c2b', x: CX + 30, y: CY + 54 }],
   people: [
-    { name: 'MAX', sprite: MAX, x: CX + 30, y: CY + 30, lines: () => ['Welcome to BLOB CITY!', 'Look at all these buildings!', 'Our big sports stadium is still being built. Come back later!'] },
+    {
+      name: 'MAX', sprite: MAX, x: CX + 64, y: CY + 54, challenge: 'hoops',
+      lines: (medals) => medals.hoops
+        ? ['Wanna shoot some more hoops?']
+        : ['Welcome to BLOB CITY!', "I'm MAX, the Basketball Champion!", 'Hold SPACE to power up, let go to shoot. You get 10 shots. Beat my score!'],
+    },
   ],
   decorate({ g, rand, coast, freeSpot, addSolid }) {
     // Pavement lines
@@ -242,7 +266,7 @@ const city = {
       const clearOfRoadsY = box.y2 < CY - ROAD - 6 || box.y1 > CY + ROAD + 6;
       const onIsland = coast(box.x1, box.y1) < -10 && coast(box.x2, box.y1) < -10 && coast(box.x1, box.y2) < -10 && coast(box.x2, box.y2) < -10;
       const apart = placed.every((p) => box.x2 + 10 < p.x1 || box.x1 - 10 > p.x2 || box.y2 + 10 < p.y1 || box.y1 - 10 > p.y2);
-      const awayFromPeople = this.people.every((p) => p.x < box.x1 - 20 || p.x > box.x2 + 20 || p.y < box.y1 - 10 || p.y > box.y2 + 20);
+      const awayFromPeople = [...this.people, ...this.spots].every((p) => p.x < box.x1 - 20 || p.x > box.x2 + 20 || p.y < box.y1 - 10 || p.y > box.y2 + 20);
       if (!(clearOfRoads && clearOfRoadsY && onIsland && apart && awayFromPeople)) continue;
       placed.push(box);
       const bx = Math.round(box.x1), by = Math.round(box.y1);

@@ -7,6 +7,20 @@ import { createIsland } from './scenes/island.js';
 import { createRace } from './scenes/race.js';
 import { createRocks } from './scenes/rocks.js';
 import { createSail } from './scenes/sail.js';
+import { createSnowball } from './scenes/snowball.js';
+import { createLava } from './scenes/lava.js';
+import { createSurf } from './scenes/surf.js';
+import { createHoops } from './scenes/hoops.js';
+
+// Every challenge: which scene it uses and how fast the music plays
+const CHALLENGES = {
+  race: { create: createRace, tempo: 175 },
+  rocks: { create: createRocks, tempo: 160 },
+  snow: { create: createSnowball, tempo: 160 },
+  lava: { create: createLava, tempo: 180 },
+  surf: { create: createSurf, tempo: 150 },
+  hoops: { create: createHoops, tempo: 155 },
+};
 
 import { VIEW } from './pixel.js';
 
@@ -33,7 +47,7 @@ function getIsland(id) {
 
 const game = {
   // Medals are saved in the browser, so you keep them when the page reloads
-  medals: { race: false, rocks: false, dance: false, ...JSON.parse(localStorage.getItem('medals') || '{}') },
+  medals: { race: false, rocks: false, dance: false, snow: false, lava: false, surf: false, hoops: false, ...JSON.parse(localStorage.getItem('medals') || '{}') },
   current: 'slime',
   scene: null,
 
@@ -47,13 +61,10 @@ const game = {
       this.scene.returnFromChallenge();
       setTempo(ISLANDS[this.current].tempo);
     };
-    if (id === 'race') {
-      this.scene = createRace(this, done);
-      setTempo(175);
-    } else if (id === 'rocks') {
-      this.scene = createRocks(this, done);
-      setTempo(160);
-    }
+    const challenge = CHALLENGES[id];
+    if (!challenge) return;
+    this.scene = challenge.create(this, done);
+    setTempo(challenge.tempo);
   },
 
   sailTo(id) {
@@ -70,7 +81,7 @@ const game = {
 game.scene = getIsland('slime');
 
 // Shortcuts for testing:
-//   localhost:5173/?play=race (or rocks) jumps straight into a challenge
+//   localhost:5173/?play=race (or rocks, snow, lava, surf, hoops) jumps straight into a challenge
 //   localhost:5173/?island=snowy (or volcano, tropical, city) starts on another island
 const params = new URLSearchParams(location.search);
 if (params.get('island') && ISLANDS[params.get('island')]) {

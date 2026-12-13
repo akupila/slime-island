@@ -17,5 +17,7 @@ export const input = {
   down: () => down.has('ArrowDown') || down.has('KeyS'),
   // True only on the frame the key was first pressed
   justPressed: (code) => pressedThisFrame.has(code),
+  // True while the key is held down
+  held: (code) => down.has(code),
   endFrame: () => pressedThisFrame.clear(),
 };
