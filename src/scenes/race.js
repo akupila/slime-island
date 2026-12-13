@@ -1,5 +1,6 @@
 // The Running Race: you vs BIG GOO! You run by yourself, press SPACE to jump.
 import { input } from '../input.js';
+import { byDifficulty } from '../difficulty.js';
 import { PLAYER, BIG_GOO, ROCK, drawCharacter } from '../sprites.js';
 import { VIEW, drawSprite, drawText, pixelEllipse } from '../pixel.js';
 import { createDialog, updateDialog, drawDialog } from '../dialog.js';
@@ -8,7 +9,7 @@ const TRACK = 2400; // how long the race is, in pixels
 const LANE_CHAMP = 176; // where Big Goo's feet are
 const LANE_YOU = 204; // where your feet are
 const YOUR_SPEED = 120;
-const CHAMP_SPEED = 108;
+let CHAMP_SPEED = 108; // set by the difficulty
 const SLOW_SPEED = 30; // when you bump into something
 const JUMP = 230;
 const GRAVITY = 700;
@@ -25,6 +26,8 @@ function makeObstacles() {
 }
 
 export function createRace(game, onFinish) {
+  // How hard is it? (Easy / Normal / Hard)
+  CHAMP_SPEED = byDifficulty(game, { easy: 98, normal: 108, hard: 117 });
   const obstacles = makeObstacles();
   const you = { x: 20, y: 0, vy: 0, slow: 0 };
   const champ = { x: 20, y: 0, vy: 0 };

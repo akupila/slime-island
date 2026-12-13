@@ -1,14 +1,18 @@
 // Snowball Fight: you vs FROSTY! Hit Frosty 7 times before Frosty hits you 7 times.
 import { input } from '../input.js';
+import { byDifficulty } from '../difficulty.js';
 import { PLAYER, FROSTY, drawCharacter } from '../sprites.js';
 import { VIEW, drawText } from '../pixel.js';
 import { createDialog, updateDialog, drawDialog } from '../dialog.js';
 
 const TO_WIN = 7;
+let THROW_WAIT = 0.9; // how long Frosty waits between throws (set by the difficulty)
 const YOUR_Y = 212;
 const FROSTY_Y = 72;
 
 export function createSnowball(game, onFinish) {
+  // How hard is it? (Easy / Normal / Hard)
+  THROW_WAIT = byDifficulty(game, { easy: 1.6, normal: 0.9, hard: 0.5 });
   const you = { x: VIEW.width / 2, frozen: 0, cooldown: 0, facing: 1, anim: 0, score: 0 };
   const frosty = { x: VIEW.width / 2, frozen: 0, target: VIEW.width / 2, throwIn: 1.5, score: 0, anim: 0 };
   const balls = [];
@@ -71,7 +75,7 @@ export function createSnowball(game, onFinish) {
           frosty.anim += dt * 12;
           if (frosty.throwIn <= 0 && Math.abs(frosty.x - you.x) < 24) {
             balls.push({ x: frosty.x, y: FROSTY_Y, vy: 170, from: 'frosty' });
-            frosty.throwIn = 0.9 + Math.random() * 0.8;
+            frosty.throwIn = THROW_WAIT + Math.random() * 0.8;
           }
         }
 

@@ -1,17 +1,29 @@
 // ROBO SHOWDOWN: the final boss battle against BOLTZ!
 // Move with the arrows, throw goo balls with SPACE. Dodge his bolts and lasers!
 import { input } from '../input.js';
+import { byDifficulty } from '../difficulty.js';
 import { PLAYER, BOLTZ, drawCharacter } from '../sprites.js';
 import { VIEW, drawText } from '../pixel.js';
 import { createDialog, updateDialog, drawDialog } from '../dialog.js';
 
-const BOLTZ_HP = 20;
-const HEARTS = 5;
+// These are set by the difficulty when the fight starts (see createBoss)
+let BOLTZ_HP = 14;
+let HEARTS = 6;
+let SHOOT_WAIT = 1.2; // seconds between bolts
+let BOLT_SPEED = 120;
+let LASER_WAIT = 7; // seconds between lasers
+let WARNING = 1.4; // how long the red warning line flashes
 const BOLTZ_Y = 66;
 const AREA_TOP = 130; // you can move between here and the bottom
 const AREA_BOTTOM = 222;
 
 export function createBoss(game, onFinish) {
+  BOLTZ_HP = byDifficulty(game, { easy: 10, normal: 14, hard: 20 });
+  HEARTS = byDifficulty(game, { easy: 8, normal: 6, hard: 5 });
+  SHOOT_WAIT = byDifficulty(game, { easy: 1.6, normal: 1.2, hard: 0.95 });
+  BOLT_SPEED = byDifficulty(game, { easy: 95, normal: 120, hard: 150 });
+  LASER_WAIT = byDifficulty(game, { easy: 9, normal: 7, hard: 5.5 });
+  WARNING = byDifficulty(game, { easy: 1.8, normal: 1.4, hard: 1.1 });
   const you = { x: VIEW.width / 2, y: 200, facing: 1, anim: 0, hearts: HEARTS, safe: 0, cooldown: 0 };
   const boltz = { x: VIEW.width / 2, target: VIEW.width / 2, hp: BOLTZ_HP, hurt: 0, shootIn: 2, laserIn: 5 };
   const goo = []; // your goo balls
@@ -24,7 +36,7 @@ export function createBoss(game, onFinish) {
   let time = 0;
   let dialog = createDialog('BOLTZ', ['BEEP BOOP! WELCOME TO THE ROBO SHOWDOWN!', 'Dodge my bolts and lasers... if you CAN!', 'Throw goo at me with SPACE. Not that it will help! HA HA HA!'], () => { phase = 'fight'; dialog = null; });
 
-  const angry = () => boltz.hp <= BOLTZ_HP / 2;
+  const angry = () => boltz.hp <= Math.floor(BOLTZ_HP / 2);
 
   function hurtYou() {
     if (you.safe > 0) return;
@@ -73,27 +85,27 @@ export function createBoss(game, onFinish) {
         // Boltz zooms around
         boltz.hurt -= dt;
         if (Math.abs(boltz.x - boltz.target) < 4) boltz.target = 24 + Math.random() * (VIEW.width - 48);
-        const speed = angry() ? 95 : 60;
+        const speed = angry() ? 80 : 55;
         boltz.x += Math.sign(boltz.target - boltz.x) * Math.min(speed * dt, Math.abs(boltz.target - boltz.x));
 
         // Boltz shoots bolts down (three at once when he's angry!)
         boltz.shootIn -= dt;
         if (boltz.shootIn <= 0) {
-          const spread = angry() ? [-50, 0, 50] : [0];
-          for (const vx of spread) bolts.push({ x: boltz.x, y: BOLTZ_Y, vx, vy: 150 });
-          boltz.shootIn = angry() ? 0.8 : 1.0;
+          const spread = angry() ? [-40, 0, 40] : [0];
+          for (const vx of spread) bolts.push({ x: boltz.x, y: BOLTZ_Y, vx, vy: BOLT_SPEED });
+          boltz.shootIn = angry() ? SHOOT_WAIT * 0.8 : SHOOT_WAIT;
         }
 
         // Laser: a warning line, then ZAP across the whole screen
         boltz.laserIn -= dt;
         if (!laser && boltz.laserIn <= 0) {
           laser = { y: Math.round(Math.max(AREA_TOP + 14, Math.min(AREA_BOTTOM - 4, you.y - 6))), t: 0 };
-          boltz.laserIn = angry() ? 4 : 6;
+          boltz.laserIn = angry() ? LASER_WAIT * 0.7 : LASER_WAIT;
         }
         if (laser) {
           laser.t += dt;
-          if (laser.t > 1.1 && laser.t < 1.5 && Math.abs(you.y - 6 - laser.y) < 8) hurtYou();
-          if (laser.t > 1.5) laser = null;
+          if (laser.t > WARNING && laser.t < WARNING + 0.4 && Math.abs(you.y - 6 - laser.y) < 8) hurtYou();
+          if (laser.t > WARNING + 0.4) laser = null;
         }
 
         for (const g of goo) {
@@ -103,7 +115,7 @@ export function createBoss(game, onFinish) {
             boltz.hp--;
             boltz.hurt = 0.15;
             for (let i = 0; i < 5; i++) sparks.push({ x: boltz.x, y: BOLTZ_Y - 12, vx: (Math.random() - 0.5) * 120, vy: -Math.random() * 80, t: 0 });
-            if (boltz.hp === BOLTZ_HP / 2) pops.push({ text: 'BOLTZ IS ANGRY!', x: VIEW.width / 2, y: 110, t: 0 });
+            if (boltz.hp === Math.floor(BOLTZ_HP / 2)) pops.push({ text: 'BOLTZ IS ANGRY!', x: VIEW.width / 2, y: 110, t: 0 });
           }
           if (g.y < -10) g.gone = true;
         }
@@ -167,7 +179,7 @@ export function createBoss(game, onFinish) {
 
       // Laser warning and laser
       if (laser) {
-        if (laser.t < 1.1) {
+        if (laser.t < WARNING) {
           if (Math.floor(laser.t * 10) % 2 === 0) {
             ctx.fillStyle = 'rgba(255,46,77,0.6)';
             ctx.fillRect(0, laser.y - 1, VIEW.width, 2);

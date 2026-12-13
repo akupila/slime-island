@@ -1,5 +1,6 @@
 // Rock Jumping: hop across the slime river from rock to rock. Beat STONY's time!
 import { input } from '../input.js';
+import { byDifficulty } from '../difficulty.js';
 import { PLAYER, STONY, drawCharacter } from '../sprites.js';
 import { VIEW, drawText } from '../pixel.js';
 import { createDialog, updateDialog, drawDialog } from '../dialog.js';
@@ -8,7 +9,7 @@ const GOO = 200; // the top of the slime river
 const SPEED = 100;
 const JUMP = 270;
 const GRAVITY = 780;
-const STONY_TIME = 30; // seconds: beat this to win!
+let STONY_TIME = 30; // seconds: beat this to win! (set by the difficulty)
 
 function makeRocks() {
   const rocks = [{ x: 0, w: 90, top: 164, kind: 'shore' }];
@@ -29,6 +30,8 @@ function makeRocks() {
 const rockTop = (r) => r.top + (r.sink || 0);
 
 export function createRocks(game, onFinish) {
+  // How hard is it? (Easy / Normal / Hard)
+  STONY_TIME = byDifficulty(game, { easy: 40, normal: 30, hard: 24 });
   const rocks = makeRocks();
   const finishShore = rocks[rocks.length - 1];
   const you = { x: 40, y: 164, vy: 0, on: rocks[0], facing: 1, anim: 0, wantJump: 0, airTime: 0 };

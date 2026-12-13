@@ -1,12 +1,13 @@
 // Dancing: arrows float up the screen. Press the matching arrow key when it reaches the top line!
 import { input } from '../input.js';
+import { byDifficulty } from '../difficulty.js';
 import { PLAYER, JELLY, drawCharacter } from '../sprites.js';
 import { VIEW, drawText, makeSprite } from '../pixel.js';
 import { createDialog, updateDialog, drawDialog } from '../dialog.js';
 
 export const DANCE_TEMPO = 130;
 const BEAT = 60 / DANCE_TEMPO;
-const JELLY_SCORE = 3500;
+let JELLY_SCORE = 3500; // set by the difficulty
 const SONG = 40; // seconds of dancing
 const LINE_Y = 40; // the line at the top where you hit the arrows
 const SPEED = 110; // how fast arrows float up
@@ -40,6 +41,8 @@ function makeSteps() {
 }
 
 export function createDance(game, onFinish) {
+  // How hard is it? (Easy / Normal / Hard)
+  JELLY_SCORE = byDifficulty(game, { easy: 2500, normal: 3500, hard: 4800 });
   const steps = makeSteps();
   const songEnd = steps[steps.length - 1].t + 1.5;
   const pops = [];

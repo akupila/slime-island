@@ -3,10 +3,13 @@ import { input } from '../input.js';
 import { drawCharacter } from '../sprites.js';
 import { VIEW, drawText } from '../pixel.js';
 import { TEAMS } from '../teams.js';
+import { DIFFICULTIES } from '../difficulty.js';
 
 export function createTeamSelect(onPick) {
   const teams = Object.values(TEAMS);
   let index = 0;
+  const levels = Object.keys(DIFFICULTIES);
+  let level = 1; // normal
   let time = 0;
 
   return {
@@ -14,7 +17,9 @@ export function createTeamSelect(onPick) {
       time += dt;
       if (input.justPressed('ArrowLeft') || input.justPressed('KeyA')) index = (index + teams.length - 1) % teams.length;
       if (input.justPressed('ArrowRight') || input.justPressed('KeyD')) index = (index + 1) % teams.length;
-      if (input.justPressed('Space') || input.justPressed('Enter')) onPick(teams[index].id);
+      if (input.justPressed('ArrowUp') || input.justPressed('KeyW')) level = Math.max(0, level - 1);
+      if (input.justPressed('ArrowDown') || input.justPressed('KeyS')) level = Math.min(levels.length - 1, level + 1);
+      if (input.justPressed('Space') || input.justPressed('Enter')) onPick(teams[index].id, levels[level]);
     },
     draw(ctx) {
       const team = teams[index];
@@ -28,7 +33,7 @@ export function createTeamSelect(onPick) {
       }
       ctx.globalAlpha = 1;
 
-      drawText(ctx, 'PICK YOUR TEAM!', VIEW.width / 2, 24, { align: 'center', size: 16, color: '#ffec27' });
+      drawText(ctx, 'PICK YOUR TEAM!', VIEW.width / 2, 20, { align: 'center', size: 16, color: '#ffec27' });
 
       const gap = Math.min(70, VIEW.width / 4.5);
       teams.forEach((t, i) => {
@@ -44,9 +49,23 @@ export function createTeamSelect(onPick) {
         drawText(ctx, t.name, x, 140, { align: 'center', color: picked ? '#fff' : '#8b9bb4' });
       });
 
-      drawText(ctx, `TEAM ${team.name}`, VIEW.width / 2, 172, { align: 'center', color: team.color });
-      drawText(ctx, `CAPTAIN: ${team.captain}`, VIEW.width / 2, 186, { align: 'center' });
-      drawText(ctx, '< >  CHOOSE     SPACE  PICK', VIEW.width / 2, 214, { align: 'center', color: '#ccc' });
+      drawText(ctx, `TEAM ${team.name}  -  CAPTAIN ${team.captain}`, VIEW.width / 2, 164, { align: 'center', color: team.color });
+
+      // Difficulty
+      drawText(ctx, 'DIFFICULTY', VIEW.width / 2, 182, { align: 'center', color: '#ccc' });
+      levels.forEach((id, i) => {
+        const d = DIFFICULTIES[id];
+        const x = VIEW.width / 2 + (i - 1) * 64;
+        const on = i === level;
+        if (on) {
+          ctx.fillStyle = d.color;
+          ctx.fillRect(Math.round(x - 30), 193, 60, 13);
+        }
+        drawText(ctx, d.name, x, 196, { align: 'center', color: on ? '#000' : '#8b9bb4', outline: !on });
+      });
+
+      drawText(ctx, 'LEFT/RIGHT: TEAM   UP/DOWN: DIFFICULTY', VIEW.width / 2, 216, { align: 'center', color: '#ccc' });
+      drawText(ctx, 'SPACE: START!', VIEW.width / 2, 228, { align: 'center', color: '#ffec27' });
     },
   };
 }

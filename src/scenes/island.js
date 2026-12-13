@@ -61,9 +61,10 @@ export function createIsland(game, island) {
     island.decorate({ g, rand, coast, freeSpot, addSolid: (s) => solids.push(s) });
 
     // A secret cave, hidden somewhere on every island
-    const cave = freeSpot(70, (x, y) => [[0, 0], [0, 16], [-24, -8], [24, -8], [0, -20]].every(([ox, oy]) => !solids.some((s) => s(x + ox, y + oy))));
-    drawCave(g, cave.x, cave.y, island.caveRock || ['#7a7a7a', '#5a5a5a', '#9a9a9a']);
-    solids.push((x, y) => Math.hypot((x - cave.x) / 22, (y - (cave.y - 10)) / 12) < 1 && !(Math.abs(x - cave.x) < 6 && y > cave.y - 6));
+    // It's near the beach and looks like a little bump in the ground, so it's hard to spot!
+    const cave = freeSpot(30, (x, y) => coast(x, y) > -70 && [[0, 0], [0, 16], [-18, -6], [18, -6], [0, -16]].every(([ox, oy]) => !solids.some((s) => s(x + ox, y + oy))));
+    drawCave(g, cave.x, cave.y, island.land);
+    solids.push((x, y) => Math.hypot((x - cave.x) / 15, (y - (cave.y - 8)) / 9) < 1 && !(Math.abs(x - cave.x) < 5 && y > cave.y - 4));
     doors.push({ x: cave.x, y: cave.y + 2, label: 'ENTER CAVE', goes: `cave:${island.id}` });
 
     // Challenge pads
@@ -252,7 +253,12 @@ export function createIsland(game, island) {
       const count = Object.values(game.medals).filter(Boolean).length;
       ctx.drawImage(MEDAL, VIEW.width - 52, 5);
       drawText(ctx, `${count}/${Object.keys(game.medals).length}`, VIEW.width - 42, 6);
-      drawText(ctx, 'M: MUSIC', VIEW.width - 70, VIEW.height - 12, { color: '#ccc' });
+      // The MENU button (click it or press P)
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(Math.round(VIEW.width / 2 - 23), 3, 46, 14);
+      ctx.fillStyle = '#1d2b53';
+      ctx.fillRect(Math.round(VIEW.width / 2 - 22), 4, 44, 12);
+      drawText(ctx, 'MENU', VIEW.width / 2, 6, { align: 'center', outline: false });
 
       if (menu && !menu.done) {
         drawMenu(ctx, menu);
@@ -266,16 +272,15 @@ export function createIsland(game, island) {
   };
 }
 
-// A rocky mound with a dark hole: the entrance to a secret cave. (x, y) = bottom of the hole
-function drawCave(g, x, y, [rock, dark, light]) {
+// A small bump in the ground (same color as the grass) with a tiny dark hole:
+// the entrance to a secret cave. (x, y) = bottom of the hole
+function drawCave(g, x, y, [, ground, light]) {
   x = Math.round(x);
   y = Math.round(y);
-  pixelEllipse(g, x, y - 10, 22, 12, dark);
-  pixelEllipse(g, x, y - 11, 20, 10, rock);
-  pixelEllipse(g, x - 6, y - 16, 7, 3, light);
+  pixelEllipse(g, x, y - 7, 15, 8, 'rgba(0,0,0,0.18)');
+  pixelEllipse(g, x, y - 8, 14, 8, ground);
+  pixelEllipse(g, x - 4, y - 12, 5, 2, light);
   g.fillStyle = '#0b0b10';
-  g.fillRect(x - 6, y - 10, 12, 10);
-  g.fillRect(x - 4, y - 12, 8, 2);
-  g.fillStyle = dark;
-  g.fillRect(x - 7, y - 1, 14, 1);
+  g.fillRect(x - 4, y - 6, 8, 6);
+  g.fillRect(x - 3, y - 7, 6, 1);
 }

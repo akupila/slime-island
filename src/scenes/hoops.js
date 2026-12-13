@@ -1,11 +1,12 @@
 // Basketball: hold SPACE to power up, let go to shoot. Get more baskets than MAX in 10 shots!
 import { input } from '../input.js';
+import { byDifficulty } from '../difficulty.js';
 import { PLAYER, MAX, drawCharacter } from '../sprites.js';
 import { VIEW, drawText } from '../pixel.js';
 import { createDialog, updateDialog, drawDialog } from '../dialog.js';
 
 const SHOTS = 10;
-const MAX_SCORE = 4; // you need more than this to win
+let MAX_SCORE = 4; // you need more than this to win (set by the difficulty)
 const FLOOR = 200;
 const RIM_Y = 110;
 const GRAVITY = 300;
@@ -13,6 +14,8 @@ const ANGLE = (60 * Math.PI) / 180;
 const R = 4; // ball size
 
 export function createHoops(game, onFinish) {
+  // How hard is it? (Easy / Normal / Hard)
+  MAX_SCORE = byDifficulty(game, { easy: 2, normal: 4, hard: 6 });
   const hoop = () => ({ front: VIEW.width - 66, back: VIEW.width - 46, board: VIEW.width - 42 });
   const you = { x: 80, facing: 1, anim: 0 };
   let power = 0, powerDir = 1, charging = false;

@@ -1,15 +1,18 @@
 // Surfing: jump off the waves, spin in the air, and land flips for points. Beat COCO's score!
 import { input } from '../input.js';
+import { byDifficulty } from '../difficulty.js';
 import { PLAYER, COCO, drawCharacter } from '../sprites.js';
 import { VIEW, drawText } from '../pixel.js';
 import { createDialog, updateDialog, drawDialog } from '../dialog.js';
 
-const COCO_SCORE = 1000;
+let COCO_SCORE = 1000; // set by the difficulty
 const TIME = 40;
 const YOUR_X = 100;
 const SPIN = 7.5; // how fast you spin
 
 export function createSurf(game, onFinish) {
+  // How hard is it? (Easy / Normal / Hard)
+  COCO_SCORE = byDifficulty(game, { easy: 600, normal: 1000, hard: 1500 });
   const you = { y: 0, vy: 0, air: false, angle: 0, spun: 0, wipeout: 0 };
   const shells = [];
   const pops = [];

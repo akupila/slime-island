@@ -102,6 +102,10 @@ export function toggleMusic() {
   if (master) master.gain.value = muted ? 0 : VOLUME;
 }
 
+export function isMuted() {
+  return muted;
+}
+
 export function setTempo(bpm) {
   tempo = bpm;
 }

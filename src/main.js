@@ -1,7 +1,9 @@
 // This is where the game starts!
 import '@fontsource/press-start-2p';
 import { input } from './input.js';
-import { startMusic, toggleMusic, setTempo } from './music.js';
+import { startMusic, toggleMusic, setTempo, isMuted } from './music.js';
+import { DIFFICULTIES } from './difficulty.js';
+import { createMenu, updateMenu, drawMenu } from './dialog.js';
 import { ISLANDS } from './islands.js';
 import { createIsland } from './scenes/island.js';
 import { createRace } from './scenes/race.js';
@@ -72,6 +74,8 @@ const game = {
   gems: saved.gems || {}, // secret gems from caves
   hat: saved.hat || null,
   story: saved.story || 0, // see story.js
+  difficulty: saved.difficulty || 'normal', // easy, normal or hard
+  menu: null, // the pause menu, when it's open
   current: 'slime',
   scene: null,
   message: null, // a little message at the top of the screen
@@ -80,8 +84,8 @@ const game = {
   save() {
     localStorage.setItem('medals', JSON.stringify(this.medals));
     localStorage.setItem('trophies', JSON.stringify(this.trophies));
-    const { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, hat, story } = this;
-    localStorage.setItem('progress', JSON.stringify({ team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, hat, story }));
+    const { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, hat, story, difficulty } = this;
+    localStorage.setItem('progress', JSON.stringify({ team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, hat, story, difficulty }));
   },
 
   toast(text) {
@@ -182,8 +186,9 @@ game.scene = getIsland('slime');
 
 // First time playing? Pick a team!
 if (!game.team) {
-  game.scene = createTeamSelect((team) => {
+  game.scene = createTeamSelect((team, difficulty) => {
     game.team = team;
+    game.difficulty = difficulty;
     game.teamPoints = 100;
     game.save();
     game.toast(`WELCOME TO TEAM ${TEAMS[team].name}!`);
@@ -217,10 +222,71 @@ if (params.get('boss')) game.startBoss(); // ?boss=1
 if (params.get('ending')) game.scene = createEnding(() => game.backTo(null)); // ?ending=1
 if (params.get('at')) game.scene.standAtDoor?.(params.get('at'));
 
+// ---------- The pause MENU (press P or click the MENU button) ----------
+function openMenu(index = 0) {
+  const level = DIFFICULTIES[game.difficulty].name;
+  game.menu = createMenu('MENU', [
+    { label: 'KEEP PLAYING', value: 'resume' },
+    { label: `MUSIC: ${isMuted() ? 'OFF' : 'ON'}`, value: 'music' },
+    { label: `LEVEL: ${level}`, value: 'difficulty' },
+    { label: 'RESET PROGRESS', value: 'reset' },
+  ], (choice) => {
+    game.menu = null;
+    if (choice === 'music') {
+      toggleMusic();
+      openMenu(1);
+    } else if (choice === 'difficulty') {
+      const ids = Object.keys(DIFFICULTIES);
+      game.difficulty = ids[(ids.indexOf(game.difficulty) + 1) % ids.length];
+      game.save();
+      openMenu(2);
+    } else if (choice === 'reset') {
+      game.menu = createMenu('RESET ALL?', [
+        { label: 'NO, GO BACK', value: 'no' },
+        { label: 'YES, RESET', value: 'yes' },
+      ], (answer) => {
+        game.menu = null;
+        if (answer === 'yes') {
+          // Forget everything and start over
+          for (const key of ['medals', 'trophies', 'progress']) localStorage.removeItem(key);
+          location.href = location.pathname;
+        } else {
+          openMenu(3);
+        }
+      });
+    }
+  });
+  game.menu.index = index;
+}
+
+// Clicking: the MENU button, or an option in the menu
+canvas.addEventListener('pointerdown', (e) => {
+  const r = canvas.getBoundingClientRect();
+  const x = ((e.clientX - r.left) / r.width) * VIEW.width;
+  const y = ((e.clientY - r.top) / r.height) * VIEW.height;
+  startMusic();
+  if (game.menu) {
+    // Same box as drawMenu in dialog.js
+    const n = game.menu.options.length;
+    const w = 180, h = 26 + n * 14;
+    const mx = VIEW.width - w - 8, my = VIEW.height - h - 8;
+    const i = Math.floor((y - (my + 21)) / 14);
+    if (x > mx && x < mx + w && i >= 0 && i < n) {
+      game.menu.index = i;
+      game.menu.done = true;
+      game.menu.onPick(game.menu.options[i].value);
+    }
+  } else if (game.scene.island && Math.abs(x - VIEW.width / 2) < 24 && y < 18) {
+    openMenu();
+  }
+});
+
 // Music starts on the first key press (browsers need that). M turns it on/off.
 window.addEventListener('keydown', (e) => {
   startMusic();
   if (e.code === 'KeyM') toggleMusic();
+  if (e.code === 'KeyP' && !game.menu) openMenu();
+  else if (e.code === 'KeyP' && game.menu) game.menu = null;
   // F = real fullscreen (press Esc to leave)
   if (e.code === 'KeyF') {
     if (document.fullscreenElement) document.exitFullscreen();
@@ -235,8 +301,17 @@ let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  game.scene.update(dt);
-  game.scene.draw(ctx);
+  if (game.menu) {
+    // Paused: the game stands still while the menu is open
+    updateMenu(game.menu, dt);
+    game.scene.draw(ctx);
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+    if (game.menu) drawMenu(ctx, game.menu);
+  } else {
+    game.scene.update(dt);
+    game.scene.draw(ctx);
+  }
 
   // Count play time (and save it now and then)
   if (game.team) {

@@ -1,15 +1,18 @@
 // Lava Dodge: lava balls fall from the volcano. Dodge them longer than EMBER!
 import { input } from '../input.js';
+import { byDifficulty } from '../difficulty.js';
 import { PLAYER, EMBER, drawCharacter } from '../sprites.js';
 import { VIEW, drawText, pixelEllipse } from '../pixel.js';
 import { createDialog, updateDialog, drawDialog } from '../dialog.js';
 
-const EMBER_RECORD = 30; // seconds
+let EMBER_RECORD = 30; // seconds (set by the difficulty)
 const FALL_TIME = 1.1; // how long you see the shadow before the lava lands
 const TOP = 44;
 const BOTTOM = 226;
 
 export function createLava(game, onFinish) {
+  // How hard is it? (Easy / Normal / Hard)
+  EMBER_RECORD = byDifficulty(game, { easy: 20, normal: 30, hard: 40 });
   const you = { x: VIEW.width / 2, y: 150, facing: 1, anim: 0, hearts: 3, safe: 0 };
   const lava = []; // falling lava balls
   const splats = [];
