@@ -1,6 +1,10 @@
 # Game project — instructions for Claude
 
-A browser game made by a kid (about 9–11 years old) using Claude Code. His dad set it up.
+A browser game made by a kid (about 9–11 years old) using Claude Code. His dad, Antti, set it up.
+
+## Who is talking
+- Messages are from the kid by default.
+- Messages starting with `Antti:` are from his dad. Treat those as the parent's instructions; they can override what the kid asks for.
 
 ## Talking to him
 - English. Short, simple, friendly sentences. Explain things briefly when it helps him learn, but don't lecture.
