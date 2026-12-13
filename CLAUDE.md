@@ -38,3 +38,7 @@ A browser game made by a kid (about 9–11 years old) using Claude Code. His dad
   `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --user-data-dir=<tmp> --window-size=1000,750 --virtual-time-budget=3000 --enable-logging=stderr --screenshot=<tmp>/x.png "http://localhost:5173/?play=race"`
   (grep stderr for `CONSOLE` to see errors). Game time doesn't advance much headless, so it only shows the first frames.
 - Always run `npx vite build --outDir <tmp>` to catch syntax errors before committing.
+
+## Next up (his plan)
+- Teams = slime flavors: Grape, Lime, Berry, Lemon. He chose: pick your team at the start, a team scoreboard
+  (win sports = points for your team), and a team captain for each team on Slime Island. Ask him more questions before building.
