@@ -512,11 +512,20 @@ export function createIsland(game, island) {
       for (const s of sparkles) if ((time + s.phase) % 2 < 0.25) ctx.fillRect(s.x, s.y, 2, 1);
 
       // Secret bridges (only after the secret hat code!)
+      for (const b of bridges) if (b.secret && game.secretIsland) drawBridge(ctx, b);
+
+      // Signs over the water: where does each bridge go?
       for (const b of bridges) {
-        if (!b.secret || !game.secretIsland) continue;
-        drawBridge(ctx, b);
-        // A sign so you can find it
-        if (!island.hidden) drawText(ctx, 'SECRET BRIDGE', b.land.x - b.dx * 20, b.land.y - 34, { align: 'center', color: RAINBOW[Math.floor(time * 4) % 6] });
+        if (!bridgeOpen(b)) continue;
+        const to = ISLANDS[b.to];
+        const color = b.secret ? RAINBOW[Math.floor(time * 4) % 6] : to.hudColor || '#ffec27';
+        if (b.dx) {
+          // Left and right bridges: the sign floats above the bridge
+          drawText(ctx, `TO ${to.name}`, Math.round(b.land.x + b.dx * 50), CY - BRIDGE - 14, { align: 'center', color });
+        } else {
+          // Up and down bridges: the sign hangs over the bridge, out over the water
+          drawText(ctx, `TO ${to.name}`, CX, Math.round(b.land.y + b.dy * 50), { align: 'center', color });
+        }
       }
 
       // The unicorn waiting in its secret grove

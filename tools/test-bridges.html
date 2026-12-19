@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<!-- Test: walk over every bridge and check where it goes. Open with the dev server running and check the console. -->
+<html><body><script type="module">
+import { ISLANDS, WORLD } from '/src/islands.js';
+import { createIsland } from '/src/scenes/island.js';
+import { pressKey, releaseKey, input } from '/src/input.js';
+const KEY = { right: 'ArrowRight', left: 'ArrowLeft', up: 'ArrowUp', down: 'ArrowDown' };
+const ctx = document.createElement('canvas').getContext('2d');
+for (const [id, links] of Object.entries(WORLD)) {
+  for (const [dir, to] of Object.entries(links)) {
+    let went = null;
+    const game = { medals: {}, trophies: {}, gems: {}, items: {}, team: 'grape', story: 3, storyOn: false, secretIsland: true, funMode: false, hatCode: [],
+      save() {}, toast() {}, note() {}, addPoints() {}, crossTo(x) { went = went || x; } };
+    const scene = createIsland(game, ISLANDS[id]);
+    scene.arrive(to); // stand at the land end of that bridge
+    pressKey(KEY[dir]);
+    for (let i = 0; i < 600 && !went; i++) { scene.update(1 / 60); input.endFrame?.(); }
+    releaseKey(KEY[dir]);
+    console.log(went === to ? 'OK ' : 'BAD', `${id} --${dir}--> expected ${to}, went ${went}`);
+  }
+}
+console.log('DONE');
+</script></body></html>
