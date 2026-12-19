@@ -265,6 +265,11 @@ export function playSound(name) {
   SOUNDS[name]();
 }
 
+// iPhones only allow sound after a tap: call this from a tap to wake the sound up
+export function unlockAudio() {
+  if (ac && ac.state === 'suspended') ac.resume();
+}
+
 // PAUSE: stop all sound, then carry on later
 export function pauseMusic(on) {
   if (!ac) return;

@@ -20,6 +20,12 @@ const ANIMAL_SOUNDS = { bunny: 'boing', dog: 'woof', kitten: 'meow', pigeon: 'co
 const RAINBOW = ['#ff6b6b', '#ffa94d', '#ffe066', '#69db7c', '#4dabf7', '#b197fc'];
 const BRIDGE = 12; // half the bridge width
 
+// Where the MENU button is. On a narrow screen (a phone held upright) it moves to the bottom-left corner.
+export function menuButton() {
+  if (VIEW.width < 300) return { x: 3, y: VIEW.height - 17, w: 46, h: 14 };
+  return { x: Math.round(VIEW.width / 2 - 23), y: 3, w: 46, h: 14 };
+}
+
 export function createIsland(game, island) {
   // --- The island's shape ---
   const [k1, p1, k2, p2] = island.wobble;
@@ -663,11 +669,12 @@ export function createIsland(game, island) {
       ctx.drawImage(MEDAL, VIEW.width - 52, 5);
       drawText(ctx, `${count}/${Object.keys(game.medals).length}`, VIEW.width - 42, 6);
       // The MENU button (click it or press P)
+      const mb = menuButton();
       ctx.fillStyle = '#fff';
-      ctx.fillRect(Math.round(VIEW.width / 2 - 23), 3, 46, 14);
+      ctx.fillRect(mb.x, mb.y, mb.w, mb.h);
       ctx.fillStyle = '#1d2b53';
-      ctx.fillRect(Math.round(VIEW.width / 2 - 22), 4, 44, 12);
-      drawText(ctx, 'MENU', VIEW.width / 2, 6, { align: 'center', outline: false });
+      ctx.fillRect(mb.x + 1, mb.y + 1, mb.w - 2, mb.h - 2);
+      drawText(ctx, 'MENU', mb.x + mb.w / 2, mb.y + 3, { align: 'center', outline: false });
 
       if (menu && !menu.done) {
         drawMenu(ctx, menu);

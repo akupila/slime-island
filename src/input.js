@@ -10,6 +10,15 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('keyup', (e) => down.delete(e.code));
 
+// The on-screen touch buttons (touch.js) "press" keys too
+export function pressKey(code) {
+  if (!down.has(code)) pressedThisFrame.add(code);
+  down.add(code);
+}
+export function releaseKey(code) {
+  down.delete(code);
+}
+
 export const input = {
   left: () => down.has('ArrowLeft') || down.has('KeyA'),
   right: () => down.has('ArrowRight') || down.has('KeyD'),

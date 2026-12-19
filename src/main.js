@@ -1,11 +1,13 @@
 // This is where the game starts!
 import '@fontsource/press-start-2p';
 import { input } from './input.js';
-import { startMusic, toggleMusic, playSong, setMenuMusic, pauseMusic, isMuted } from './music.js';
+import { startMusic, toggleMusic, playSong, setMenuMusic, pauseMusic, unlockAudio, isMuted } from './music.js';
+import { load, store, forget } from './storage.js';
+import { setupTouch } from './touch.js';
 import { DIFFICULTIES } from './difficulty.js';
 import { createMenu, updateMenu, drawMenu } from './dialog.js';
 import { ISLANDS } from './islands.js';
-import { createIsland } from './scenes/island.js';
+import { createIsland, menuButton } from './scenes/island.js';
 import { createRace } from './scenes/race.js';
 import { createRocks } from './scenes/rocks.js';
 import { createCrossing } from './scenes/crossing.js';
@@ -67,6 +69,10 @@ function resize() {
   canvas.width = VIEW.width;
   canvas.height = VIEW.height;
   ctx.imageSmoothingEnabled = false;
+  // Phone held upright? Then the game is a square at the top (with the touch buttons below it)
+  const upright = shape < 1;
+  document.body.classList.toggle('upright', upright);
+  canvas.style.height = upright ? '100vw' : '';
 }
 resize();
 window.addEventListener('resize', resize);
@@ -78,11 +84,11 @@ function getIsland(id) {
 }
 
 // Everything we remember between visits (saved in the browser)
-const saved = JSON.parse(localStorage.getItem('progress') || '{}');
+const saved = load('progress', {});
 
 const game = {
-  medals: { race: false, rocks: false, dance: false, snow: false, lava: false, surf: false, hoops: false, ski: false, ...JSON.parse(localStorage.getItem('medals') || '{}') },
-  trophies: JSON.parse(localStorage.getItem('trophies') || '{}'), // from Sensei in the dojo
+  medals: { race: false, rocks: false, dance: false, snow: false, lava: false, surf: false, hoops: false, ski: false, ...load('medals', {}) },
+  trophies: load('trophies', {}), // from Sensei in the dojo
   team: saved.team || null, // grape, lime, berry or lemon
   teamPoints: saved.teamPoints || 0,
   playSeconds: saved.playSeconds || 0, // how long you've played (the other teams get points over time)
@@ -106,10 +112,10 @@ const game = {
 
   // Remember everything in the browser, so it stays when the page reloads
   save() {
-    localStorage.setItem('medals', JSON.stringify(this.medals));
-    localStorage.setItem('trophies', JSON.stringify(this.trophies));
+    store('medals', this.medals);
+    store('trophies', this.trophies);
     const { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, funMode, hat, story, difficulty, storyOn } = this;
-    localStorage.setItem('progress', JSON.stringify({ team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, funMode, hat, story, difficulty, storyOn }));
+    store('progress', { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, funMode, hat, story, difficulty, storyOn });
   },
 
   toast(text) {
@@ -262,6 +268,7 @@ if (params.get('vs')) game.startVersus(params.get('vs')); // ?vs=race|soccer|pai
 if (params.get('go')) game.enter(params.get('go'));
 if (params.get('boss')) game.startBoss(); // ?boss=1
 if (params.get('menu')) openMenu(); // ?menu=1 opens the menu
+if (params.get('touch')) document.body.classList.add('touching'); // ?touch=1 shows the phone buttons
 if (params.get('ending')) game.scene = createEnding(() => game.backTo(null)); // ?ending=1
 if (params.get('at')) game.scene.standAtDoor?.(params.get('at'));
 if (params.get('ride')) game.unicorn = game.riding = true; // ?ride=1 rides the unicorn
@@ -330,8 +337,8 @@ function openMenu(index = 0) {
         game.menu = null;
         if (answer === 'yes') {
           // Forget everything and start over
-          for (const key of ['medals', 'trophies', 'progress']) localStorage.removeItem(key);
-          location.href = location.pathname;
+          for (const key of ['medals', 'trophies', 'progress']) forget(key);
+          location.reload();
         } else {
           openMenu(7);
         }
@@ -363,11 +370,19 @@ canvas.addEventListener('pointerdown', (e) => {
       game.menu.done = true;
       game.menu.onPick(game.menu.options[i].value);
     }
-  } else if (game.scene.island && Math.abs(x - VIEW.width / 2) < 24 && y < 18) {
+  } else if (game.scene.island && ((b) => x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h + 2)(menuButton())) {
     openMenu();
   } else if (!game.scene.island && game.team && Math.abs(x - VIEW.width / 2) < 10 && y > VIEW.height - 19) {
     openMenu(); // the II button in sports
   }
+});
+
+// Phones and tablets: on-screen joystick and buttons
+setupTouch({ showU: () => game.scene.island && (game.unicorn || game.funMode) });
+// iPhones need a tap to turn on sound
+window.addEventListener('touchend', () => {
+  startMusic();
+  if (!game.paused) unlockAudio();
 });
 
 // Music starts on the first key press (browsers need that). M turns it on/off.
