@@ -4,6 +4,7 @@ import { input } from './input.js';
 import { startMusic, toggleMusic, playSong, setMenuMusic, pauseMusic, unlockAudio, isMuted } from './music.js';
 import { load, store, forget } from './storage.js';
 import { setupTouch } from './touch.js';
+import { watchForUpdates } from './update.js';
 import { DIFFICULTIES } from './difficulty.js';
 import { createMenu, updateMenu, drawMenu } from './dialog.js';
 import { ISLANDS } from './islands.js';
@@ -403,6 +404,9 @@ canvas.addEventListener('pointerdown', (e) => {
     openMenu(); // the II button in sports
   }
 });
+
+// Get the newest version of the game if the phone kept an old copy
+watchForUpdates();
 
 // Phones and tablets: on-screen joystick and buttons
 setupTouch({ showU: () => game.scene.island && (game.unicorn || game.funMode) });
