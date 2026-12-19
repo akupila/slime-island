@@ -58,7 +58,8 @@ export function createIsland(game, island) {
     return b;
   });
   const bridgeOpen = (b) => !b.secret || game.secretIsland; // secret bridges need the secret hat code
-  const onBridge = (x, y) => bridges.some((b) => bridgeOpen(b) && x > b.x1 + 3 && x < b.x2 - 3 && y > b.y1 + 4 && y < b.y2);
+  const onThisBridge = (b, x, y) => bridgeOpen(b) && x > b.x1 + 3 && x < b.x2 - 3 && y > b.y1 + 4 && y < b.y2;
+  const onBridge = (x, y) => bridges.some((b) => onThisBridge(b, x, y));
   const secret = island.secret; // the unicorn grove
   let cake = null; // FUN MODE: a giant cake (placed when the map is drawn)
   const spots = island.spots || [];
@@ -237,7 +238,7 @@ export function createIsland(game, island) {
       const u = herd.find((h) => Math.hypot(h.x - blob.x, h.y - blob.y) < 20);
       if (u) return { label: 'SPACE: RIDE UNICORN', herd: u };
     }
-    const bridge = bridges.find((b) => onBridge(blob.x, blob.y));
+    const bridge = bridges.find((b) => onThisBridge(b, blob.x, blob.y)); // the bridge you're standing on
     if (bridge) return { label: `BRIDGE TO ${ISLANDS[bridge.to].name}` };
     return null;
   }

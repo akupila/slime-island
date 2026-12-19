@@ -8,7 +8,7 @@ import { watchForUpdates } from './update.js';
 import { DIFFICULTIES } from './difficulty.js';
 import { createMenu, updateMenu, drawMenu, setSkipText } from './dialog.js';
 import { DEV_CODE, createCodePad, updateCodePad, drawCodePad, tapCodePad, unlockEverything } from './devmode.js';
-import { ISLANDS } from './islands.js';
+import { ISLANDS, WORLD } from './islands.js';
 import { createIsland, menuButton } from './scenes/island.js';
 import { createRace } from './scenes/race.js';
 import { createRocks } from './scenes/rocks.js';
@@ -249,7 +249,9 @@ const game = {
   // Walk across a bridge to the island next door
   crossTo(id) {
     const from = this.current;
-    this.scene = createCrossing(ISLANDS[from], ISLANDS[id], this.riding, () => {
+    // Which way is the bridge? (right, left, up or down)
+    const dir = Object.keys(WORLD[from] || {}).find((d) => WORLD[from][d] === id) || 'right';
+    this.scene = createCrossing(ISLANDS[from], ISLANDS[id], dir, this.riding, () => {
       this.current = id;
       this.scene = getIsland(id);
       this.scene.arrive(from);
