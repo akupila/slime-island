@@ -72,6 +72,29 @@ export function setupTouch({ showU }) {
     b.addEventListener('pointercancel', up);
     b.addEventListener('pointerleave', up);
   }
+  // Fullscreen button: only where the phone/browser allows fullscreen (not iPhones, sadly)
+  const root = document.documentElement;
+  const goFull = root.requestFullscreen || root.webkitRequestFullscreen;
+  if (goFull && (document.fullscreenEnabled || document.webkitFullscreenEnabled)) {
+    const full = document.createElement('button');
+    full.id = 'btn-full';
+    full.textContent = 'FULL';
+    full.setAttribute('aria-label', 'Fullscreen');
+    box.appendChild(full);
+    full.addEventListener('click', () => {
+      try {
+        const p = goFull.call(root);
+        if (p && p.catch) p.catch(() => {});
+        screen.orientation?.lock?.('landscape').catch(() => {});
+      } catch {
+        // not allowed here
+      }
+    });
+    document.addEventListener('fullscreenchange', () => {
+      full.style.display = document.fullscreenElement ? 'none' : '';
+    });
+  }
+
   const u = box.querySelector('#btn-u');
   setInterval(() => { u.style.visibility = showU() ? 'visible' : 'hidden'; }, 300);
 }

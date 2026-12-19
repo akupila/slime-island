@@ -64,15 +64,20 @@ const ctx = canvas.getContext('2d');
 // Make the game fill the whole browser window.
 // It's always 240 pixels tall; the width depends on the window's shape.
 function resize() {
-  const shape = window.innerWidth / window.innerHeight;
+  // The canvas's own size (it stays out of the phone's notch and home bar)
+  canvas.style.height = '';
+  canvas.style.bottom = '';
+  const box = canvas.getBoundingClientRect();
+  const shape = (box.width || window.innerWidth) / (box.height || window.innerHeight);
   VIEW.width = Math.max(240, Math.min(560, Math.round(VIEW.height * shape)));
   canvas.width = VIEW.width;
   canvas.height = VIEW.height;
   ctx.imageSmoothingEnabled = false;
   // Phone held upright? Then the game is a square at the top (with the touch buttons below it)
-  const upright = shape < 1;
+  const upright = window.innerWidth < window.innerHeight;
   document.body.classList.toggle('upright', upright);
-  canvas.style.height = upright ? '100vw' : '';
+  canvas.style.height = upright ? `${box.width}px` : '';
+  canvas.style.bottom = upright ? 'auto' : '';
 }
 resize();
 window.addEventListener('resize', resize);
