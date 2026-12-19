@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --open",
-    "build": "vite build"
+    "build": "vite build",
+    "build:artifact": "vite build --mode artifact --outDir dist"
   },
   "devDependencies": {
     "vite": "^8.4.2"
