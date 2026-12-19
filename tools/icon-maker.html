@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<!-- Draws the home-screen icon with the game's own slime sprite. Used once to make icon-512.png. -->
+<html><body style="margin:0;background:#3a9bd8">
+<canvas id="c" width="64" height="64" style="width:512px;height:512px;image-rendering:pixelated;display:block"></canvas>
+<script type="module">
+import { PLAYER } from '/src/sprites.js';
+const g = document.getElementById('c').getContext('2d');
+g.fillStyle = '#3a9bd8'; g.fillRect(0, 0, 64, 64);              // sea
+g.fillStyle = '#f3e2a1'; g.beginPath(); g.ellipse(32, 44, 30, 16, 0, 0, 7); g.fill(); // beach
+g.fillStyle = '#8bd450'; g.beginPath(); g.ellipse(32, 42, 26, 12, 0, 0, 7); g.fill(); // grass
+g.fillStyle = 'rgba(0,0,0,0.2)'; g.fillRect(22, 45, 20, 3);    // shadow
+g.imageSmoothingEnabled = false;
+g.drawImage(PLAYER, 32 - PLAYER.width, 46 - PLAYER.height * 2, PLAYER.width * 2, PLAYER.height * 2);
+g.fillStyle = '#ffd43b'; g.fillRect(50, 8, 6, 6);              // sun
+</script></body></html>
