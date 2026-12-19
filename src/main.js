@@ -442,6 +442,12 @@ canvas.addEventListener('pointerdown', (e) => {
   }
 });
 
+// Switched to another tab (or app)? Stop the music. Back again? Start it again.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pauseMusic(true);
+  else if (!game.paused) pauseMusic(false);
+});
+
 // Get the newest version of the game if the phone kept an old copy
 watchForUpdates();
 
