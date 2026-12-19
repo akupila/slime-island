@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<!-- Test: does the secret hat code open the bridge? Open with the dev server running and check the console. -->
+<html><body><script type="module">
+import { hatShop } from '/src/rooms.js';
+const game = { hat: null, items: {}, story: 3, funMode: false, save() {}, toast(t) { console.log('TOAST', t); } };
+const hattie = hatShop.people.find((p) => p.name === 'HATTIE');
+for (const hat of ['cap', 'chef', 'chef', 'viking', 'cap', 'chef', 'viking', 'wizard', 'flower']) {
+  const api = {
+    say: (who, lines, onDone) => { console.log('SAY', who, lines.join(' / ')); onDone && onDone(); },
+    menu: (title, options, onPick) => onPick(hat),
+  };
+  hattie.talk(game, api);
+}
+console.log('RESULT secretIsland =', game.secretIsland, 'code =', JSON.stringify(game.hatCode));
+</script></body></html>

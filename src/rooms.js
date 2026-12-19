@@ -96,10 +96,19 @@ export const hatShop = {
             setPlayerHat(game.hat);
             // The SECRET HAT CODE: remember the last hats you tried on
             game.hatCode = [...(game.hatCode || []), id].slice(-SECRET_HAT_CODE.length);
-            const cracked = !game.secretIsland && SECRET_HAT_CODE.every((h, i) => game.hatCode[i] === h);
+            // How many hats in a row match the start of the code? (so CHEF, CHEF, VIKING... still works)
+            let progress = 0;
+            for (let n = Math.min(game.hatCode.length, SECRET_HAT_CODE.length); n > 0; n--) {
+              if (game.hatCode.slice(-n).every((h, i) => h === SECRET_HAT_CODE[i])) { progress = n; break; }
+            }
+            game.hatCode = game.hatCode.slice(-progress || game.hatCode.length); // forget wrong hats
+            if (progress === 0) game.hatCode = [];
+            const cracked = !game.secretIsland && progress === SECRET_HAT_CODE.length;
             if (cracked) game.secretIsland = true;
             game.save();
-            api.say('HATTIE', [id === 'none' ? 'No hat? Classic look!' : `The ${HATS[id].name}! Looking GREAT!`], cracked ? () => {
+            const lines = [id === 'none' ? 'No hat? Classic look!' : `The ${HATS[id].name}! Looking GREAT!`];
+            if (!game.secretIsland && progress > 0) lines.push(`*The mirror twinkles...* (${progress} of ${SECRET_HAT_CODE.length})`);
+            api.say('HATTIE', lines, cracked ? () => {
               api.say('???', [
                 '*The mirror starts to GLOW...*',
                 '*RUMBLE RUMBLE* Something big just happened on the EAST side of BLOB CITY!',

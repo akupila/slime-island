@@ -130,6 +130,7 @@ const game = {
   riding: saved.riding || false, // riding the unicorn right now?
   secretIsland: saved.secretIsland || false, // cracked the secret hat code?
   crystalCrown: saved.crystalCrown || false, // got the CRYSTAL CROWN on Crystal Island?
+  hatCode: saved.hatCode || [], // hats tried on so far (for the secret hat code)
   funMode: saved.funMode || false, // FUN MODE: unicorns, bunnies, flying, confetti and easy sports!
   hat: saved.hat || null,
   story: saved.story || 0, // see story.js
@@ -144,8 +145,8 @@ const game = {
   save() {
     store('medals', this.medals);
     store('trophies', this.trophies);
-    const { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, funMode, secretIsland, crystalCrown, hat, story, difficulty, storyOn } = this;
-    store('progress', { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, funMode, secretIsland, crystalCrown, hat, story, difficulty, storyOn });
+    const { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, funMode, secretIsland, crystalCrown, hatCode, hat, story, difficulty, storyOn } = this;
+    store('progress', { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, funMode, secretIsland, crystalCrown, hatCode, hat, story, difficulty, storyOn });
   },
 
   toast(text) {
@@ -467,6 +468,8 @@ function loop(now) {
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.fillRect(0, 0, VIEW.width, VIEW.height);
     if (game.menu) drawMenu(ctx, game.menu);
+    // Which version is this? (just above the menu box)
+    if (game.menu) drawText(ctx, `VERSION ${typeof __VERSION__ === "string" ? __VERSION__ : "DEV"}`, VIEW.width - 8, VIEW.height - 8 - (26 + game.menu.options.length * 14) - 11, { align: 'right', color: '#adb5bd' });
   } else {
     game.scene.update(dt);
     game.scene.draw(ctx);
