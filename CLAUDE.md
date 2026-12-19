@@ -40,7 +40,15 @@ A browser game made by a kid (about 9–11 years old) using Claude Code. His dad
   (grep stderr for `CONSOLE` to see errors). Game time doesn't advance much headless, so it only shows the first frames.
 - Always run `npx vite build --outDir <tmp>` to catch syntax errors before committing.
 
-## Phone version (Claude artifact)
+## Website (GitHub Pages) — the main way to play on a phone
+- Public repo: https://github.com/akupila/slime-island (jj remote `origin`, bookmark `main`). Live site: https://akupila.github.io/slime-island/
+- Every push to `main` builds and deploys the site (`.github/workflows/pages.yml`). On an iPhone, Share → Add to Home Screen
+  opens it full screen like an app (icon in `public/`, redrawn with `tools/icon-maker.html`).
+- Pushing makes changes public right away, so only push when he or Antti asks to put the game online / update the phone version:
+  `jj bookmark set main -r @-` then `jj git push --bookmark main`. Check the run with `gh run list -R akupila/slime-island`.
+- The repo is public: never commit secrets or personal details.
+
+## Phone version (Claude artifact, older)
 - The game is also a Claude artifact so it works on phones (touch joystick + A/U buttons in `src/touch.js`).
 - Artifact slug: `350ffc2b-6473-4287-be91-2300f84f0cf3` (https://claude.ai/artifact/7Z3CHTJycoaWBGhEa4QdQ6), shared publicly by Antti, so republishing needs `shared_live: "public"` and `artifact_title: "Slime Island"`.
 - To update it: `npm run build:artifact` (outputs `dist/` with relative paths and the font from Google Fonts), then republish
