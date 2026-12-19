@@ -39,3 +39,10 @@ A browser game made by a kid (about 9–11 years old) using Claude Code. His dad
   `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --user-data-dir=<tmp> --window-size=1000,750 --virtual-time-budget=3000 --enable-logging=stderr --screenshot=<tmp>/x.png "http://localhost:5173/?play=race"`
   (grep stderr for `CONSOLE` to see errors). Game time doesn't advance much headless, so it only shows the first frames.
 - Always run `npx vite build --outDir <tmp>` to catch syntax errors before committing.
+
+## Phone version (Claude artifact)
+- The game is also a Claude artifact so it works on phones (touch joystick + A/U buttons in `src/touch.js`).
+- Artifact slug: `350ffc2b-6473-4287-be91-2300f84f0cf3` (https://claude.ai/artifact/7Z3CHTJycoaWBGhEa4QdQ6), private to Antti until he shares it.
+- To update it: `npm run build:artifact` (outputs `dist/` with relative paths and the font from Google Fonts), then republish
+  `dist/index.html` and the files in `dist/assets/` to that slug with `mode: "replace"` (asset names change every build).
+- Only update the artifact when asked.
