@@ -1,12 +1,13 @@
 // This is where the game starts!
 import '@fontsource/press-start-2p';
 import { input } from './input.js';
-import { startMusic, toggleMusic, playSong, setMenuMusic, pauseMusic, unlockAudio, isMuted } from './music.js';
+import { startMusic, toggleMusic, playSong, setMenuMusic, pauseMusic, unlockAudio, isMuted, playSound } from './music.js';
 import { load, store, forget } from './storage.js';
 import { setupTouch } from './touch.js';
 import { watchForUpdates } from './update.js';
 import { DIFFICULTIES } from './difficulty.js';
-import { createMenu, updateMenu, drawMenu } from './dialog.js';
+import { createMenu, updateMenu, drawMenu, setSkipText } from './dialog.js';
+import { DEV_CODE, createCodePad, updateCodePad, drawCodePad, tapCodePad, unlockEverything } from './devmode.js';
 import { ISLANDS } from './islands.js';
 import { createIsland, menuButton } from './scenes/island.js';
 import { createRace } from './scenes/race.js';
@@ -131,6 +132,8 @@ const game = {
   secretIsland: saved.secretIsland || false, // cracked the secret hat code?
   crystalCrown: saved.crystalCrown || false, // got the CRYSTAL CROWN on Crystal Island?
   hatCode: saved.hatCode || [], // hats tried on so far (for the secret hat code)
+  devMode: saved.devMode || false, // DEV MODE: everything unlocked, talking skips with one press
+  codePad: null, // the DEV CODE screen, when it's open
   funMode: saved.funMode || false, // FUN MODE: unicorns, bunnies, flying, confetti and easy sports!
   hat: saved.hat || null,
   story: saved.story || 0, // see story.js
@@ -145,8 +148,8 @@ const game = {
   save() {
     store('medals', this.medals);
     store('trophies', this.trophies);
-    const { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, funMode, secretIsland, crystalCrown, hatCode, hat, story, difficulty, storyOn } = this;
-    store('progress', { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, funMode, secretIsland, crystalCrown, hatCode, hat, story, difficulty, storyOn });
+    const { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, funMode, devMode, secretIsland, crystalCrown, hatCode, hat, story, difficulty, storyOn } = this;
+    store('progress', { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, funMode, devMode, secretIsland, crystalCrown, hatCode, hat, story, difficulty, storyOn });
   },
 
   toast(text) {
@@ -304,6 +307,8 @@ if (params.get('ending')) game.scene = createEnding(() => game.backTo(null)); //
 if (params.get('at')) game.scene.standAtDoor?.(params.get('at'));
 if (params.get('ride')) game.unicorn = game.riding = true; // ?ride=1 rides the unicorn
 if (params.get('fun')) game.funMode = true; // ?fun=1 turns on FUN MODE
+if (params.get('dev')) { unlockEverything(game); } // ?dev=1 turns on DEV MODE
+setSkipText(game.devMode);
 if (params.get('secret')) game.secretIsland = true; // ?secret=1 opens the secret bridge
 if (params.get('cake')) game.scene.goToCake?.(params.get('cake') === 'giant'); // ?fun=1&cake=1 stands at the cake (cake=giant: already GIANT)
 if (params.get('unicorn')) game.scene.goToSecret?.(); // ?island=mountain&unicorn=1 stands near the unicorn
@@ -320,6 +325,7 @@ function openMenu(index = 0) {
     { label: `LEVEL: ${level}`, value: 'difficulty' },
     { label: `STORY: ${game.storyOn ? 'ON' : 'OFF'}`, value: 'story' },
     { label: `FUN MODE: ${game.funMode ? 'ON' : 'OFF'}`, value: 'fun' },
+    { label: `DEV MODE: ${game.devMode ? 'ON' : 'OFF'}`, value: 'dev' },
     { label: 'RESET PROGRESS', value: 'reset' },
   ], (choice) => {
     game.menu = null;
@@ -361,6 +367,27 @@ function openMenu(index = 0) {
       game.toast(game.funMode ? 'FUN MODE! FLY, RIDE UNICORNS, PARTY!' : 'FUN MODE OFF');
       game.save();
       openMenu(6);
+    } else if (choice === 'dev') {
+      if (game.devMode) {
+        game.devMode = false;
+        setSkipText(false);
+        game.save();
+        openMenu(7);
+        return;
+      }
+      // Ask for the secret code
+      game.codePad = createCodePad((code) => {
+        game.codePad = null;
+        if (code === DEV_CODE) {
+          unlockEverything(game);
+          setSkipText(true);
+          playSound('grow');
+          game.toast('DEV MODE ON!');
+        } else if (code !== null) {
+          playSound('boing');
+          game.toast('WRONG CODE');
+        }
+      });
     } else if (choice === 'reset') {
       game.menu = createMenu('RESET ALL?', [
         { label: 'NO, GO BACK', value: 'no' },
@@ -372,7 +399,7 @@ function openMenu(index = 0) {
           for (const key of ['medals', 'trophies', 'progress']) forget(key);
           location.reload();
         } else {
-          openMenu(7);
+          openMenu(8);
         }
       });
     }
@@ -389,6 +416,10 @@ canvas.addEventListener('pointerdown', (e) => {
   if (game.paused) {
     game.paused = false;
     pauseMusic(false);
+    return;
+  }
+  if (game.codePad) {
+    tapCodePad(game.codePad, x, y);
     return;
   }
   if (game.menu) {
@@ -429,7 +460,8 @@ window.addEventListener('keydown', (e) => {
     pauseMusic(false);
     return;
   }
-  if (e.code === 'Escape' && !game.menu) openMenu(); // Esc also opens the menu
+  if (game.codePad) return; // typing the code
+  if (e.code === 'Escape' && !game.menu && !game.codePad) openMenu(); // Esc also opens the menu
   if (e.code === 'KeyM') toggleMusic();
   if (e.code === 'KeyP' && !game.menu) openMenu();
   else if (e.code === 'KeyP' && game.menu) game.menu = null;
@@ -461,7 +493,12 @@ function loop(now) {
     requestAnimationFrame(loop);
     return;
   }
-  if (game.menu) {
+  if (game.codePad) {
+    // The DEV CODE screen (the game waits)
+    updateCodePad(game.codePad, dt);
+    game.scene.draw(ctx);
+    if (game.codePad) drawCodePad(ctx, game.codePad);
+  } else if (game.menu) {
     // Paused: the game stands still while the menu is open
     updateMenu(game.menu, dt);
     game.scene.draw(ctx);

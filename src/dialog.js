@@ -2,6 +2,10 @@
 import { input } from './input.js';
 import { drawText, VIEW } from './pixel.js';
 
+// DEV MODE: one press skips the whole talk, so you don't have to read it
+let skipText = false;
+export function setSkipText(on) { skipText = on; }
+
 const MAX_CHARS = 34; // how many letters fit on one line
 
 function wrap(text) {
@@ -29,6 +33,11 @@ export function updateDialog(d, dt) {
   d.time += dt;
   d.chars += dt * 45; // letters per second
   const total = d.pages[d.page].join('').length;
+  if (skipText && (input.justPressed('Space') || input.justPressed('Enter'))) {
+    d.done = true;
+    d.onDone?.();
+    return;
+  }
   if (input.justPressed('Space') || input.justPressed('Enter')) {
     if (d.chars < total) {
       d.chars = total; // show the whole page right away
