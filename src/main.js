@@ -63,21 +63,43 @@ const ctx = canvas.getContext('2d');
 
 // Make the game fill the whole browser window.
 // It's always 240 pixels tall; the width depends on the window's shape.
+// The game thinks in tiny pixels (240 tall), but the canvas is drawn SCALE times bigger
+// so text and pixel art come out sharp on phones and big screens.
+let SCALE = 1;
+const MAX_WIDTH = 560; // wider than this and the game gets black bars instead of stretching
+
 function resize() {
-  // The canvas's own size (it stays out of the phone's notch and home bar)
-  canvas.style.height = '';
-  canvas.style.bottom = '';
+  // Measure the space the canvas gets (it stays out of the phone's notch and home bar)
+  for (const k of ['height', 'bottom', 'width', 'left', 'right']) canvas.style[k] = '';
   const box = canvas.getBoundingClientRect();
-  const shape = (box.width || window.innerWidth) / (box.height || window.innerHeight);
-  VIEW.width = Math.max(240, Math.min(560, Math.round(VIEW.height * shape)));
-  canvas.width = VIEW.width;
-  canvas.height = VIEW.height;
-  ctx.imageSmoothingEnabled = false;
+  const W = box.width || window.innerWidth, H = box.height || window.innerHeight;
   // Phone held upright? Then the game is a square at the top (with the touch buttons below it)
   const upright = window.innerWidth < window.innerHeight;
   document.body.classList.toggle('upright', upright);
-  canvas.style.height = upright ? `${box.width}px` : '';
-  canvas.style.bottom = upright ? 'auto' : '';
+  let showW = W, showH = upright ? W : H;
+  VIEW.width = Math.max(240, Math.min(MAX_WIDTH, Math.round((VIEW.height * showW) / showH)));
+  if (upright) {
+    canvas.style.height = `${showH}px`;
+    canvas.style.bottom = 'auto';
+  } else if (showW / showH > MAX_WIDTH / VIEW.height) {
+    // Super wide screen: keep the right shape, centered, with black bars on the sides
+    const w = (showH * MAX_WIDTH) / VIEW.height;
+    canvas.style.width = `${w}px`;
+    canvas.style.left = `${box.left + (W - w) / 2}px`;
+    canvas.style.right = 'auto';
+    showW = w;
+  }
+  // Draw at about the screen's real pixel size (whole numbers only, so every pixel is the same size)
+  const screenPixels = showH * (window.devicePixelRatio || 1);
+  SCALE = Math.max(1, Math.min(6, Math.round(screenPixels / VIEW.height)));
+  canvas.width = VIEW.width * SCALE;
+  canvas.height = VIEW.height * SCALE;
+  // If the canvas is almost exactly the screen size, smooth the tiny last stretch (no wobbly letters).
+  // If it still has to be blown up a lot (or by an exact whole number), keep the pixels sharp.
+  const stretch = screenPixels / canvas.height;
+  const exact = Math.abs(stretch - Math.round(stretch)) < 0.03;
+  canvas.style.imageRendering = exact || stretch >= 1.5 ? '' : 'auto';
+  ctx.imageSmoothingEnabled = false;
 }
 resize();
 window.addEventListener('resize', resize);
@@ -417,6 +439,8 @@ let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0); // draw everything SCALE times bigger
+  ctx.imageSmoothingEnabled = false;
   setMenuMusic(!!game.menu); // calm menu song while the menu is open
   if (game.paused) {
     // PAUSED: everything stands still
