@@ -128,6 +128,8 @@ const game = {
   items: saved.items || {}, // lost things you found for people (see helpers.js)
   unicorn: saved.unicorn || false, // found SPARKLE the unicorn?
   riding: saved.riding || false, // riding the unicorn right now?
+  secretIsland: saved.secretIsland || false, // cracked the secret hat code?
+  crystalCrown: saved.crystalCrown || false, // got the CRYSTAL CROWN on Crystal Island?
   funMode: saved.funMode || false, // FUN MODE: unicorns, bunnies, flying, confetti and easy sports!
   hat: saved.hat || null,
   story: saved.story || 0, // see story.js
@@ -142,8 +144,8 @@ const game = {
   save() {
     store('medals', this.medals);
     store('trophies', this.trophies);
-    const { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, funMode, hat, story, difficulty, storyOn } = this;
-    store('progress', { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, funMode, hat, story, difficulty, storyOn });
+    const { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, funMode, secretIsland, crystalCrown, hat, story, difficulty, storyOn } = this;
+    store('progress', { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, funMode, secretIsland, crystalCrown, hat, story, difficulty, storyOn });
   },
 
   toast(text) {
@@ -301,6 +303,7 @@ if (params.get('ending')) game.scene = createEnding(() => game.backTo(null)); //
 if (params.get('at')) game.scene.standAtDoor?.(params.get('at'));
 if (params.get('ride')) game.unicorn = game.riding = true; // ?ride=1 rides the unicorn
 if (params.get('fun')) game.funMode = true; // ?fun=1 turns on FUN MODE
+if (params.get('secret')) game.secretIsland = true; // ?secret=1 opens the secret bridge
 if (params.get('cake')) game.scene.goToCake?.(params.get('cake') === 'giant'); // ?fun=1&cake=1 stands at the cake (cake=giant: already GIANT)
 if (params.get('unicorn')) game.scene.goToSecret?.(); // ?island=mountain&unicorn=1 stands near the unicorn
 if (params.get('from')) game.scene.arrive?.(params.get('from')); // ?island=slime&from=city stands at the bridge from Blob City

@@ -1,5 +1,5 @@
 // All the islands! Each one has its own colors, decorations and characters.
-import { BLIZZ, BOLTZ, BIG_GOO, STONY, JELLY, FROSTY, EMBER, COCO, MAX, MUSHROOM, PINE, PALM, ROCK } from './sprites.js';
+import { MYSTIC, BLIZZ, BOLTZ, BIG_GOO, STONY, JELLY, FROSTY, EMBER, COCO, MAX, MUSHROOM, PINE, PALM, ROCK } from './sprites.js';
 import { pixelEllipse } from './pixel.js';
 import { boltzTalk } from './story.js';
 import { drawScoreboard, BOARD_W, BOARD_H } from './scoreboard.js';
@@ -513,13 +513,87 @@ const mountain = {
   },
 };
 
-export const ISLANDS = { slime, snowy, volcano, tropical, city, mountain };
+// ---------- Crystal Island (SECRET! The bridge only appears after the secret hat code) ----------
+const CRYSTAL_COLORS = [['#66d9e8', '#c5f6fa', '#1098ad'], ['#cc5de8', '#f3d9fa', '#862e9c'], ['#ff8787', '#ffe3e3', '#c92a2a'], ['#69db7c', '#d3f9d8', '#2b8a3e']];
+
+const crystal = {
+  id: 'crystal',
+  hidden: true, // its bridge only appears after the secret hat code
+  name: 'CRYSTAL ISLAND',
+  hudColor: '#e599f7',
+  size: 260,
+  wobble: [0.09, 2, 0.06, 0],
+  land: ['#5f3dc4', '#6741d9', '#7950f2'],
+  beach: ['#d0bfff', '#b197fc'],
+  water: ['#1864ab', '#1c7ed6'],
+  tempo: 120,
+  caveGlow: '#66d9e8',
+  people: [
+    {
+      name: 'MYSTIC', sprite: MYSTIC, hat: 'crystal', x: CX, y: CY,
+      talk: (game) => game.crystalCrown
+        ? { lines: ['The crystals sing when you visit. Hmm hmm hmmm...', 'Remember: there is one more SECRET GEM hidden on this island!'] }
+        : {
+            lines: ['WHOA! A visitor! Nobody has found CRYSTAL ISLAND in a thousand years!', 'You cracked the SECRET HAT CODE? You must be very clever.',
+              'Take this: the CRYSTAL CROWN! Only true explorers may wear it.', '+500 points for your team! Get it at the HAT SHOP any time.'],
+            onDone: () => {
+              game.crystalCrown = true;
+              game.addPoints(500);
+              game.toast('NEW SECRET HAT: CRYSTAL CROWN!');
+              game.save();
+            },
+          },
+    },
+  ],
+  keepClear: [{ x: CX, y: CY, r: 50 }],
+  decorate({ g, rand, freeSpot, addSolid }) {
+    // Big glowing crystals
+    for (let i = 0; i < 26; i++) {
+      const { x, y } = freeSpot(24);
+      const [main, light, dark] = CRYSTAL_COLORS[i % CRYSTAL_COLORS.length];
+      const h = 10 + Math.floor(rand() * 16);
+      pixelEllipse(g, x, y, 9, 3, 'rgba(0,0,0,0.25)');
+      for (const [ox, sh] of [[-5, 0.6], [5, 0.7], [0, 1]]) {
+        const top = Math.round(y - h * sh), cx = Math.round(x + ox);
+        for (let yy = top; yy < y; yy++) {
+          const w = Math.min(3, Math.floor((yy - top) / 2) + 1);
+          g.fillStyle = dark;
+          g.fillRect(cx - w - 1, yy, w * 2 + 2, 1);
+          g.fillStyle = main;
+          g.fillRect(cx - w, yy, w * 2, 1);
+          g.fillStyle = light;
+          g.fillRect(cx - w, yy, 1, 1);
+        }
+      }
+      addSolid((px, py) => Math.hypot(px - x, (py - y + 3) * 2) < 10);
+    }
+    // Glowing pools
+    for (let i = 0; i < 5; i++) {
+      const { x, y } = freeSpot(30);
+      pixelEllipse(g, x, y, 16, 7, '#3bc9db');
+      pixelEllipse(g, x, y, 13, 5, '#99e9f2');
+      addSolid((px, py) => Math.hypot((px - x) / 17, (py - y) / 8) < 1);
+    }
+  },
+  // Twinkling stars floating over the island
+  animate(ctx, time) {
+    for (let i = 0; i < 60; i++) {
+      const x = CX + Math.sin(i * 12.9898) * 260, y = CY + Math.cos(i * 78.233) * 190;
+      if ((time * 2 + i * 0.37) % 3 < 0.5) {
+        ctx.fillStyle = ['#fff', '#99e9f2', '#e599f7', '#ffe066'][i % 4];
+        ctx.fillRect(Math.round(x), Math.round(y - ((time * 6 + i) % 10)), 1, 1);
+      }
+    }
+  },
+};
+
+export const ISLANDS = { slime, snowy, volcano, tropical, city, mountain, crystal };
 
 // The world map: which island is next door, connected by a bridge.
 //
 //   SNOWY ---- MOUNTAIN ---- VOLCANO
 //     |           |             |
-//   TROPICAL -- SLIME ------- CITY
+//   TROPICAL -- SLIME ------- CITY ~~~ CRYSTAL (secret!)
 //
 export const WORLD = {
   snowy: { right: 'mountain', down: 'tropical' },
@@ -527,5 +601,6 @@ export const WORLD = {
   volcano: { left: 'mountain', down: 'city' },
   tropical: { up: 'snowy', right: 'slime' },
   slime: { left: 'tropical', right: 'city', up: 'mountain' },
-  city: { left: 'slime', up: 'volcano' },
+  city: { left: 'slime', up: 'volcano', right: 'crystal' }, // the right bridge is SECRET
+  crystal: { left: 'city' },
 };

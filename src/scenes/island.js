@@ -46,7 +46,7 @@ export function createIsland(game, island) {
   const bridges = Object.entries(WORLD[island.id] || {}).map(([dir, to]) => {
     const [dx, dy] = DIRS[dir];
     const land = pointOnCoast(ANGLES[dir], 36); // where the bridge meets the island
-    const b = { dir, to, dx, dy, land };
+    const b = { dir, to, dx, dy, land, secret: ISLANDS[to]?.hidden || island.hidden };
     // The rectangle of planks, from the island out to the edge of the map
     if (dx) {
       const x1 = dx > 0 ? land.x : 0, x2 = dx > 0 ? MAP_W : land.x;
@@ -57,7 +57,8 @@ export function createIsland(game, island) {
     }
     return b;
   });
-  const onBridge = (x, y) => bridges.some((b) => x > b.x1 + 3 && x < b.x2 - 3 && y > b.y1 + 4 && y < b.y2);
+  const bridgeOpen = (b) => !b.secret || game.secretIsland; // secret bridges need the secret hat code
+  const onBridge = (x, y) => bridges.some((b) => bridgeOpen(b) && x > b.x1 + 3 && x < b.x2 - 3 && y > b.y1 + 4 && y < b.y2);
   const secret = island.secret; // the unicorn grove
   let cake = null; // FUN MODE: a giant cake (placed when the map is drawn)
   const spots = island.spots || [];
@@ -164,28 +165,8 @@ export function createIsland(game, island) {
       pixelEllipse(g, s.x, s.y, 22, 9, s.color);
     }
 
-    // Wooden bridges going over the water to the next island
-    for (const b of bridges) {
-      const x1 = Math.round(b.x1), x2 = Math.round(b.x2), y1 = Math.round(b.y1), y2 = Math.round(b.y2);
-      g.fillStyle = 'rgba(0,0,0,0.25)';
-      g.fillRect(x1, y1 + 4, x2 - x1, y2 - y1);
-      g.fillStyle = '#a0703c';
-      g.fillRect(x1, y1, x2 - x1, y2 - y1);
-      g.fillStyle = '#7a5230';
-      if (b.dx) {
-        for (let x = x1; x < x2; x += 5) g.fillRect(x, y1, 1, y2 - y1); // planks
-        g.fillStyle = '#5e3818';
-        g.fillRect(x1, y1, x2 - x1, 2); // rails
-        g.fillRect(x1, y2 - 2, x2 - x1, 2);
-        for (let x = x1; x < x2; x += 24) { g.fillRect(x, y1 - 4, 2, 6); g.fillRect(x, y2 - 4, 2, 6); }
-      } else {
-        for (let y = y1; y < y2; y += 5) g.fillRect(x1, y, x2 - x1, 1);
-        g.fillStyle = '#5e3818';
-        g.fillRect(x1, y1, 2, y2 - y1);
-        g.fillRect(x2 - 2, y1, 2, y2 - y1);
-        for (let y = y1; y < y2; y += 24) { g.fillRect(x1 - 1, y - 4, 4, 6); g.fillRect(x2 - 3, y - 4, 4, 6); }
-      }
-    }
+    // Wooden bridges going over the water to the next island (secret ones are drawn later, once they appear)
+    for (const b of bridges) if (!b.secret) drawBridge(g, b);
     return c;
   })();
 
@@ -342,6 +323,9 @@ export function createIsland(game, island) {
       if (secret) {
         blob.x = secret.x;
         blob.y = secret.y + 40;
+      } else {
+        blob.x = CX; // no unicorn here: go to the middle of the island
+        blob.y = CY + 30;
       }
     },
 
@@ -492,7 +476,7 @@ export function createIsland(game, island) {
       // Reached the edge of the map? Off to the next island!
       // (Normally only at the end of a bridge. In FUN MODE you can fly over the sea anywhere.)
       const edge = blob.x > MAP_W - 10 ? 'right' : blob.x < 10 ? 'left' : blob.y > MAP_H - 6 ? 'down' : blob.y < 16 ? 'up' : null;
-      const next = edge && WORLD[island.id]?.[edge];
+      const next = edge && bridges.find((b) => b.dir === edge && bridgeOpen(b))?.to;
       if (next && !leaving && (fun || onBridge(blob.x, blob.y))) {
         leaving = true;
         game.crossTo(next);
@@ -526,6 +510,9 @@ export function createIsland(game, island) {
       // Twinkly water
       ctx.fillStyle = 'rgba(255,255,255,0.8)';
       for (const s of sparkles) if ((time + s.phase) % 2 < 0.25) ctx.fillRect(s.x, s.y, 2, 1);
+
+      // Secret bridges (only after the secret hat code!)
+      for (const b of bridges) if (b.secret && game.secretIsland) drawBridge(ctx, b);
 
       // The unicorn waiting in its secret grove
       if (secret && !game.unicorn) {
@@ -738,4 +725,27 @@ function drawCake(ctx, x, y, time) {
     ctx.fillRect(x + cx, top - 10, 1, 1);
   }
   drawText(ctx, 'CAKE!', x, top - 26, { align: 'center', color: RAINBOW[Math.floor(time * 6) % 6] });
+}
+
+// A wooden bridge over the water
+function drawBridge(g, b) {
+  const x1 = Math.round(b.x1), x2 = Math.round(b.x2), y1 = Math.round(b.y1), y2 = Math.round(b.y2);
+  g.fillStyle = 'rgba(0,0,0,0.25)';
+  g.fillRect(x1, y1 + 4, x2 - x1, y2 - y1);
+  g.fillStyle = '#a0703c';
+  g.fillRect(x1, y1, x2 - x1, y2 - y1);
+  g.fillStyle = '#7a5230';
+  if (b.dx) {
+    for (let x = x1; x < x2; x += 5) g.fillRect(x, y1, 1, y2 - y1); // planks
+    g.fillStyle = '#5e3818';
+    g.fillRect(x1, y1, x2 - x1, 2); // rails
+    g.fillRect(x1, y2 - 2, x2 - x1, 2);
+    for (let x = x1; x < x2; x += 24) { g.fillRect(x, y1 - 4, 2, 6); g.fillRect(x, y2 - 4, 2, 6); }
+  } else {
+    for (let y = y1; y < y2; y += 5) g.fillRect(x1, y, x2 - x1, 1);
+    g.fillStyle = '#5e3818';
+    g.fillRect(x1, y1, 2, y2 - y1);
+    g.fillRect(x2 - 2, y1, 2, y2 - y1);
+    for (let y = y1; y < y2; y += 24) { g.fillRect(x1 - 1, y - 4, 4, 6); g.fillRect(x2 - 3, y - 4, 4, 6); }
+  }
 }

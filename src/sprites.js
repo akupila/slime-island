@@ -293,6 +293,11 @@ export const BLIZZ = makeFriend({ body: '#a5d8ff', light: '#e7f5ff', dark: '#74c
   dots(g, '#ffe8cc', [[4, 5], [10, 5]]);
 });
 
+// --- MYSTIC, the crystal wizard who lives on the secret island ---
+export const MYSTIC = makeFriend({ body: '#b197fc', light: '#e5dbff', dark: '#7950f2', outline: '#3b1d8f' }, (g) => {
+  dots(g, '#99e9f2', [[3, 2], [12, 3], [7, 1], [2, 10], [13, 10]]); // sparkly crystal bits
+});
+
 // --- SPARKLE the unicorn (you can ride it!) ---
 export const UNICORN = outlined(makeSprite([
   '.............Y......',
@@ -414,6 +419,7 @@ export const HATS = {
   flower: { name: 'FLOWER', sprite: makeSprite(['..p..', '.ppp.', 'ppypp', '.ppp.', '..g..'], { p: '#ff4fa3', y: '#ffd43b', g: '#2fbf4a' }) },
   viking: { name: 'VIKING HELMET', sprite: makeSprite(['w..........w', 'w..........w', 'ww.gggggg.ww', '.wggggggggw.', '.gggggggggg.', 'yyyyyyyyyyyy'], { w: '#f1e3c4', g: '#868e96', y: '#b8860b' }) },
   halo: { name: 'HELPER HALO', unlock: (game) => Object.values(game.items).filter((v) => v === 'done').length >= 5, sprite: makeSprite(['.yyyyyyy.', 'y.......y', '.yyyyyyy.', '.........', '.........'], { y: '#ffd43b' }) },
+  crystal: { name: 'CRYSTAL CROWN', unlock: (game) => game.crystalCrown, sprite: makeSprite(['c...c...c', 'cc.ccc.cc', 'cwcccccwc', 'ccccpcccc', 'ccccccccc'], { c: '#66d9e8', w: '#e3fafc', p: '#cc5de8' }) },
   crown: { name: 'HERO CROWN', unlock: (game) => game.story >= 3, sprite: makeSprite(['y...y...y', 'yy.yyy.yy', 'yyyyryyyy', 'ooooooooo'], { y: '#ffd23f', o: '#b8860b', r: '#ff3b3b' }) },
   chef: { name: 'CHEF HAT', sprite: makeSprite(['.w.w.w.', 'wwwwwww', 'wwwwwww', '.wwwww.', '.wwwww.', '.ggggg.'], { w: '#fff', g: '#ced4da' }) },
 };

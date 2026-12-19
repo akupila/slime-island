@@ -33,6 +33,9 @@ export function teamBase(teamId) {
 }
 
 // ---------- Hat shop in Blob City ----------
+// Wear these hats in this order to open the bridge to the secret CRYSTAL ISLAND!
+const SECRET_HAT_CODE = ['chef', 'viking', 'wizard', 'flower'];
+
 export const hatShop = {
   title: 'HAT SHOP',
   titleColor: '#ff70c0',
@@ -53,14 +56,32 @@ export const hatShop = {
       ctx.fillRect(x - 7, 62, 14, 8);
       drawSprite(ctx, HATS[id].sprite, x, 64 + Math.round(Math.sin(time * 2 + i)));
     });
-    // Mirror
-    ctx.fillStyle = '#8a5a2b';
-    ctx.fillRect(VIEW.width - 40, 20, 30, 36);
-    ctx.fillStyle = '#d0ebff';
-    ctx.fillRect(VIEW.width - 38, 22, 26, 32);
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(VIEW.width - 34, 26, 2, 10);
   },
+  // A magic mirror that whispers a riddle (the secret hat code!)
+  things: [
+    {
+      fx: 0.88, y: 150,
+      label: () => 'LOOK IN MIRROR',
+      use: (game, api) => api.say('MIRROR', game.secretIsland
+        ? ['The mirror shows a sparkly island far to the EAST...', 'You already opened the secret bridge!']
+        : ['Mirror, mirror, shiny and old...', 'The mirror whispers: "Wear four hats, in the right order..."',
+          '"First you COOK... then you FIGHT... then you cast a SPELL... then you smell something NICE."',
+          '"...and the way to the hidden island shall open."']),
+      draw: (ctx, x, y, game, time) => {
+        x = Math.round(x);
+        y = Math.round(y);
+        ctx.fillStyle = '#8a5a2b';
+        ctx.fillRect(x - 12, y - 44, 24, 40);
+        ctx.fillRect(x - 2, y - 6, 4, 6);
+        ctx.fillRect(x - 8, y - 1, 16, 2);
+        ctx.fillStyle = game.secretIsland ? '#c5f6fa' : '#d0ebff';
+        ctx.fillRect(x - 10, y - 42, 20, 36);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(x - 6, y - 38, 2, 12);
+        if (Math.floor(time * 3) % 4 === 0) ctx.fillRect(x + 4, y - 20, 2, 2); // twinkle
+      },
+    },
+  ],
   people: [
     {
       name: 'HATTIE', sprite: TEAMS.berry.member, hat: 'tophat', fx: 0.5, y: 150,
@@ -73,8 +94,18 @@ export const hatShop = {
           api.menu('PICK A HAT', options, (id) => {
             game.hat = id === 'none' ? null : id;
             setPlayerHat(game.hat);
+            // The SECRET HAT CODE: remember the last hats you tried on
+            game.hatCode = [...(game.hatCode || []), id].slice(-SECRET_HAT_CODE.length);
+            const cracked = !game.secretIsland && SECRET_HAT_CODE.every((h, i) => game.hatCode[i] === h);
+            if (cracked) game.secretIsland = true;
             game.save();
-            api.say('HATTIE', [id === 'none' ? 'No hat? Classic look!' : `The ${HATS[id].name}! Looking GREAT!`]);
+            api.say('HATTIE', [id === 'none' ? 'No hat? Classic look!' : `The ${HATS[id].name}! Looking GREAT!`], cracked ? () => {
+              api.say('???', [
+                '*The mirror starts to GLOW...*',
+                '*RUMBLE RUMBLE* Something big just happened on the EAST side of BLOB CITY!',
+                'A SECRET BRIDGE has appeared! Where could it lead...?',
+              ], () => game.toast('A SECRET BRIDGE APPEARED IN BLOB CITY!'));
+            } : null);
           });
         });
       },
@@ -124,7 +155,7 @@ export function cave(islandId) {
           game.gems[islandId] = true;
           game.note('cave');
           const count = Object.keys(game.gems).length;
-          api.say('CHEST', ['You found a SECRET GEM!', `+${POINTS_FOR_QUEST} points for your team!`, `You have ${count} of 6 secret gems.${count === 6 ? ' YOU FOUND THEM ALL!' : ''}`], () => game.addPoints(POINTS_FOR_QUEST));
+          api.say('CHEST', ['You found a SECRET GEM!', `+${POINTS_FOR_QUEST} points for your team!`, `You have ${count} of ${Object.keys(ISLANDS).length} secret gems.${count === Object.keys(ISLANDS).length ? ' YOU FOUND THEM ALL!' : ''}`], () => game.addPoints(POINTS_FOR_QUEST));
         },
         draw(ctx, x, y, game, time) {
           const open = game.gems[islandId];
