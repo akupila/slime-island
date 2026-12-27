@@ -9,7 +9,7 @@ import { DIFFICULTIES } from './difficulty.js';
 import { createMenu, updateMenu, drawMenu, setSkipText } from './dialog.js';
 import { DEV_CODE, createCodePad, updateCodePad, drawCodePad, tapCodePad, unlockEverything } from './devmode.js';
 import { ISLANDS, WORLD } from './islands.js';
-import { NIGHT_START } from './night.js';
+import { NIGHT_START, CYCLE, isNight } from './night.js';
 import { createIsland, menuButton } from './scenes/island.js';
 import { createRace } from './scenes/race.js';
 import { createRocks } from './scenes/rocks.js';
@@ -307,7 +307,6 @@ if (params.get('play')) game.startChallenge(params.get('play'));
 if (params.get('vs')) game.startVersus(params.get('vs')); // ?vs=race|soccer|paint|... (see VS_GAMES)
 if (params.get('go')) game.enter(params.get('go'));
 if (params.get('boss')) game.startBoss(); // ?boss=1
-if (params.get('menu')) openMenu(); // ?menu=1 opens the menu
 if (params.get('touch')) document.body.classList.add('touching'); // ?touch=1 shows the phone buttons
 if (params.get('ending')) game.scene = createEnding(() => game.backTo(null)); // ?ending=1
 if (params.get('at')) game.scene.standAtDoor?.(params.get('at'));
@@ -322,6 +321,7 @@ if (params.get('cake')) game.scene.goToCake?.(params.get('cake') === 'giant'); /
 if (params.get('unicorn')) game.scene.goToSecret?.(); // ?island=mountain&unicorn=1 stands near the unicorn
 if (params.get('from')) game.scene.arrive?.(params.get('from'));
 if (params.get('egg')) game.scene.goToEgg?.(); // ?island=tropical&night=1&egg=1 stands next to the glowing egg // ?island=slime&from=city stands at the bridge from Blob City
+if (params.get('menu')) openMenu(); // ?menu=1 opens the menu
 
 // ---------- The pause MENU (press P or click the MENU button) ----------
 function openMenu(index = 0) {
@@ -335,6 +335,11 @@ function openMenu(index = 0) {
     { label: `STORY: ${game.storyOn ? 'ON' : 'OFF'}`, value: 'story' },
     { label: `FUN MODE: ${game.funMode ? 'ON' : 'OFF'}`, value: 'fun' },
     { label: `DEV MODE: ${game.devMode ? 'ON' : 'OFF'}`, value: 'dev' },
+    // DEV MODE tools
+    ...(game.devMode ? [
+      { label: 'TELEPORT', value: 'teleport' },
+      { label: `TIME: ${isNight(game.clock) ? 'NIGHT' : 'DAY'}`, value: 'time' },
+    ] : []),
     { label: 'RESET PROGRESS', value: 'reset' },
   ], (choice) => {
     game.menu = null;
@@ -397,6 +402,31 @@ function openMenu(index = 0) {
           game.toast('WRONG CODE');
         }
       });
+    } else if (choice === 'time') {
+      // DEV MODE: switch between day and night
+      const start = game.clock - (game.clock % CYCLE);
+      game.clock = isNight(game.clock) ? start + CYCLE : start + NIGHT_START + 5;
+      game.save();
+      openMenu(9);
+    } else if (choice === 'teleport') {
+      // DEV MODE: go anywhere!
+      game.menu = createMenu('TELEPORT TO', [
+        ...Object.values(ISLANDS).map((i) => ({ label: i.name, value: i.id })),
+        { label: 'THE PET EGG', value: 'egg' },
+        { label: 'THE UNICORN', value: 'unicorn' },
+        { label: 'GO BACK', value: 'back' },
+      ], (pick) => {
+        game.menu = null;
+        if (pick === 'back') return openMenu(8);
+        const id = { egg: 'tropical', unicorn: 'mountain' }[pick] || pick;
+        game.current = id;
+        game.scene = getIsland(id);
+        game.scene.arrive(null);
+        if (pick === 'egg') game.scene.goToEgg();
+        if (pick === 'unicorn') game.scene.goToSecret();
+        playSong('island', ISLANDS[id].tempo);
+        playSound('boing');
+      });
     } else if (choice === 'reset') {
       game.menu = createMenu('RESET ALL?', [
         { label: 'NO, GO BACK', value: 'no' },
@@ -408,7 +438,7 @@ function openMenu(index = 0) {
           for (const key of ['medals', 'trophies', 'progress']) forget(key);
           location.reload();
         } else {
-          openMenu(8);
+          openMenu(game.devMode ? 10 : 8);
         }
       });
     }
