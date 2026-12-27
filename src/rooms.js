@@ -1,4 +1,5 @@
 // The insides of buildings and caves.
+import { playSound } from './music.js';
 import { HATS, GEM, drawCharacter, setPlayerHat } from './sprites.js';
 import { VIEW, drawSprite, drawText } from './pixel.js';
 import { TEAMS, POINTS_FOR_QUEST } from './teams.js';
@@ -162,6 +163,7 @@ export function cave(islandId) {
             return;
           }
           game.gems[islandId] = true;
+          playSound('pickup');
           game.note('cave');
           const count = Object.keys(game.gems).length;
           api.say('CHEST', ['You found a SECRET GEM!', `+${POINTS_FOR_QUEST} points for your team!`, `You have ${count} of ${Object.keys(ISLANDS).length} secret gems.${count === Object.keys(ISLANDS).length ? ' YOU FOUND THEM ALL!' : ''}`], () => game.addPoints(POINTS_FOR_QUEST));

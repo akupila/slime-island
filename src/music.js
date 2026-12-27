@@ -257,6 +257,14 @@ const SOUNDS = {
   nom: () => { for (let i = 0; i < 3; i++) swoop('square', 260, 180, i * 0.14, 0.08, 0.4); },
   grow: () => swoop('triangle', 120, 900, 0, 0.6, 0.6, 10),
   shrink: () => swoop('triangle', 900, 140, 0, 0.5, 0.6, 10),
+  // Little game sounds
+  step: () => swoop('triangle', 180 + Math.random() * 40, 90, 0, 0.05, 0.12), // a soft pat when you walk
+  click: () => swoop('square', 900, 700, 0, 0.03, 0.15), // moving in a menu
+  select: () => { swoop('square', 600, 600, 0, 0.05, 0.2); swoop('square', 900, 900, 0.05, 0.08, 0.2); }, // picking something
+  blip: () => swoop('sine', 700, 500, 0, 0.05, 0.25), // next page when people talk
+  door: () => { swoop('triangle', 300, 200, 0, 0.08, 0.4); swoop('triangle', 220, 150, 0.09, 0.1, 0.4); }, // knock knock, in you go
+  pickup: () => [660, 880, 1100, 1320].forEach((f, i) => swoop('square', f, f, i * 0.06, 0.08, 0.2)), // sparkly!
+  win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => swoop('square', f, f, i * 0.11, i === 5 ? 0.5 : 0.12, 0.25)), // ta-da!
 };
 
 // Play a sound effect, like playSound('woof')

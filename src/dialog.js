@@ -1,5 +1,6 @@
 // Speech boxes, like in an RPG. Press SPACE to go to the next line.
 import { input } from './input.js';
+import { playSound } from './music.js';
 import { drawText, textWidth, VIEW } from './pixel.js';
 
 // DEV MODE: one press skips the whole talk, so you don't have to read it
@@ -44,6 +45,7 @@ export function updateDialog(d, dt) {
     } else {
       d.page++;
       d.chars = 0;
+      playSound('blip');
       if (d.page >= d.pages.length) {
         d.done = true;
         d.onDone?.();
@@ -98,9 +100,10 @@ export function createMenu(title, options, onPick) {
 export function updateMenu(m, dt) {
   if (m.done) return;
   m.time += dt;
-  if (input.justPressed('ArrowUp') || input.justPressed('KeyW')) m.index = (m.index + m.options.length - 1) % m.options.length;
-  if (input.justPressed('ArrowDown') || input.justPressed('KeyS')) m.index = (m.index + 1) % m.options.length;
+  if (input.justPressed('ArrowUp') || input.justPressed('KeyW')) { m.index = (m.index + m.options.length - 1) % m.options.length; playSound('click'); }
+  if (input.justPressed('ArrowDown') || input.justPressed('KeyS')) { m.index = (m.index + 1) % m.options.length; playSound('click'); }
   if (input.justPressed('Space') || input.justPressed('Enter')) {
+    playSound('select');
     m.done = true;
     m.onPick(m.options[m.index].value);
   }

@@ -277,6 +277,7 @@ export function createIsland(game, island) {
         dialog = createDialog('SIGN', [locked]);
         return;
       }
+      playSound('door');
       game.enter(thing.door.goes);
       return;
     }
@@ -414,7 +415,9 @@ export function createIsland(game, island) {
         if (canGo(nx, blob.y)) blob.x = nx;
         if (canGo(blob.x, ny)) blob.y = ny;
         if (dx !== 0) blob.facing = dx;
+        const before = Math.floor(blob.anim / Math.PI);
         blob.anim += dt * 12;
+        if (Math.floor(blob.anim / Math.PI) !== before && blob.z === 0 && !game.funMode && !game.riding) playSound('step'); // pat pat
       }
 
       // Jumping (only on the unicorn)
@@ -522,6 +525,7 @@ export function createIsland(game, island) {
       for (const item of items) {
         if (!game.items[item.id] && Math.hypot(item.x - blob.x, item.y - blob.y) < 14) {
           game.items[item.id] = 'found';
+          playSound('pickup');
           game.toast(`YOU FOUND: ${item.name}!`);
           game.save();
           dialog = createDialog('YOU', [`You found a ${item.name}!`, `Maybe ${item.owner} lost it? Bring it back!`]);

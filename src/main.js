@@ -200,6 +200,7 @@ const game = {
       this.note(`play:${id}`);
       if (won) {
         this.medals[id] = true;
+        playSound('win');
         this.note(`win:${id}`);
         this.addPoints(POINTS_FOR_WIN);
       }

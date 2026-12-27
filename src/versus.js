@@ -1,4 +1,5 @@
 // Shared bits for 2-player games (Player 1 = W A S D, Player 2 = arrow keys).
+import { playSound } from './music.js';
 import { input, P1, P2 } from './input.js';
 import { VIEW, drawText } from './pixel.js';
 import { PLAYER, PLAYER2, drawCharacter } from './sprites.js';
@@ -9,6 +10,7 @@ export const P2_COLOR = '#ff70c0';
 // The end screen: "PLAYER 1 WINS!" and then press SPACE to go back.
 export function createVersusEnd(winner, onDone) {
   let t = 0;
+  playSound('win');
   return {
     update(dt) {
       t += dt;
