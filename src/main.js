@@ -9,6 +9,7 @@ import { DIFFICULTIES } from './difficulty.js';
 import { createMenu, updateMenu, drawMenu, setSkipText } from './dialog.js';
 import { DEV_CODE, createCodePad, updateCodePad, drawCodePad, tapCodePad, unlockEverything } from './devmode.js';
 import { ISLANDS, WORLD } from './islands.js';
+import { NIGHT_START } from './night.js';
 import { createIsland, menuButton } from './scenes/island.js';
 import { createRace } from './scenes/race.js';
 import { createRocks } from './scenes/rocks.js';
@@ -29,7 +30,7 @@ import { createRoom } from './scenes/room.js';
 import { createTeamSelect } from './scenes/teamselect.js';
 import { teamBase, hatShop, cave } from './rooms.js';
 import { TEAMS, POINTS_FOR_WIN, questCheck } from './teams.js';
-import { setPlayerHat } from './sprites.js';
+import { setPlayerHat, PET_COLORS } from './sprites.js';
 import { drawText } from './pixel.js';
 import { createBoss } from './scenes/boss.js';
 import { createIntro, createEnding } from './story.js';
@@ -132,6 +133,9 @@ const game = {
   secretIsland: saved.secretIsland || false, // cracked the secret hat code?
   crystalCrown: saved.crystalCrown || false, // got the CRYSTAL CROWN on Crystal Island?
   hatCode: saved.hatCode || [], // hats tried on so far (for the secret hat code)
+  pet: saved.pet || null, // your pet slime: { egg, carried } before it hatches, then { color, name, fed }
+  eggHint: saved.eggHint || false, // told you about the glowing egg?
+  clock: saved.clock || 0, // day and night (see night.js)
   devMode: saved.devMode || false, // DEV MODE: everything unlocked, talking skips with one press
   codePad: null, // the DEV CODE screen, when it's open
   funMode: saved.funMode || false, // FUN MODE: unicorns, bunnies, flying, confetti and easy sports!
@@ -148,8 +152,8 @@ const game = {
   save() {
     store('medals', this.medals);
     store('trophies', this.trophies);
-    const { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, funMode, devMode, secretIsland, crystalCrown, hatCode, hat, story, difficulty, storyOn } = this;
-    store('progress', { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, funMode, devMode, secretIsland, crystalCrown, hatCode, hat, story, difficulty, storyOn });
+    const { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, funMode, devMode, pet, eggHint, clock, secretIsland, crystalCrown, hatCode, hat, story, difficulty, storyOn } = this;
+    store('progress', { team, teamPoints, playSeconds, quest, questDay, questsDone, lastQuest, gems, items, unicorn, riding, funMode, devMode, pet, eggHint, clock, secretIsland, crystalCrown, hatCode, hat, story, difficulty, storyOn });
   },
 
   toast(text) {
@@ -311,10 +315,13 @@ if (params.get('ride')) game.unicorn = game.riding = true; // ?ride=1 rides the 
 if (params.get('fun')) game.funMode = true; // ?fun=1 turns on FUN MODE
 if (params.get('dev')) { unlockEverything(game); } // ?dev=1 turns on DEV MODE
 setSkipText(game.devMode);
+if (params.get('night')) game.clock = NIGHT_START + 5; // ?night=1 starts at night
+if (params.get('pet')) game.pet = params.get('pet') === 'egg' ? { egg: true, carried: 25 } : { color: params.get('pet') in PET_COLORS ? params.get('pet') : 'pink', name: 'BLOOP', fed: Number(params.get('fed') || 0) }; // ?pet=egg or ?pet=blue&fed=20
 if (params.get('secret')) game.secretIsland = true; // ?secret=1 opens the secret bridge
 if (params.get('cake')) game.scene.goToCake?.(params.get('cake') === 'giant'); // ?fun=1&cake=1 stands at the cake (cake=giant: already GIANT)
 if (params.get('unicorn')) game.scene.goToSecret?.(); // ?island=mountain&unicorn=1 stands near the unicorn
-if (params.get('from')) game.scene.arrive?.(params.get('from')); // ?island=slime&from=city stands at the bridge from Blob City
+if (params.get('from')) game.scene.arrive?.(params.get('from'));
+if (params.get('egg')) game.scene.goToEgg?.(); // ?island=tropical&night=1&egg=1 stands next to the glowing egg // ?island=slime&from=city stands at the bridge from Blob City
 
 // ---------- The pause MENU (press P or click the MENU button) ----------
 function openMenu(index = 0) {

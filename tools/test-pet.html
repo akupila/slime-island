@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<!-- Test: the egg hatches, you pick a color and name, berries make the pet grow. Check the console. -->
+<html><body><script type="module">
+import { takeEgg, updateEgg, hatchEgg, feedPet, HATCH_SECONDS } from '/src/pet.js';
+const game = { save() {} };
+takeEgg(game);
+let hatched = 0;
+for (let t = 0; t < HATCH_SECONDS + 1; t += 0.5) updateEgg(game, true, 0.5, () => { hatched++; hatchEgg(game,
+  (who, lines, onDone) => { console.log('SAY', who, lines.join(' / ')); onDone?.(); },
+  (title, options, onPick) => { console.log('MENU', title, options.map((o) => o.label).join(',')); onPick(options[1].value); }); });
+console.log('hatched', hatched, 'times; pet =', JSON.stringify(game.pet));
+for (let i = 0; i < 31; i++) { const m = feedPet(game); if (/GREW|30/.test(m)) console.log(m); }
+</script></body></html>

@@ -444,3 +444,43 @@ export function drawCharacter(ctx, sprite, x, y, { flip = false, bounce = 0, hop
   const wear = hat || (sprite === PLAYER ? playerHat : null);
   if (wear && HATS[wear]) drawSprite(ctx, HATS[wear].sprite, x, head + 3, { flip });
 }
+
+// ---------- Pet slimes (see pet.js) ----------
+export const PET_COLORS = {
+  pink: { name: 'PINK', body: '#ff8cc6', light: '#ffd6ec', dark: '#e0559c', outline: '#6b0f45' },
+  blue: { name: 'BLUE', body: '#4dabf7', light: '#c5e4ff', dark: '#1c7ed6', outline: '#0b3a66' },
+  yellow: { name: 'YELLOW', body: '#ffd43b', light: '#fff3bf', dark: '#f59f00', outline: '#6b4400' },
+  purple: { name: 'PURPLE', body: '#b197fc', light: '#e5dbff', dark: '#7950f2', outline: '#3b1d8f' },
+};
+// A cute baby slime with big shiny eyes and rosy cheeks
+export const PET_SPRITES = Object.fromEntries(Object.entries(PET_COLORS).map(([id, c]) => [id, makeFriend(c, (g) => {
+  dots(g, '#fff', [[5, 5], [11, 5]]); // shine in the eyes
+  dots(g, '#ff6b9d', [[2, 8], [3, 8], [12, 8], [13, 8]]); // rosy cheeks
+})]));
+
+// The glowing egg that hatches into your pet (9 x 11)
+export const EGG = outlined(makeSprite([
+  '...www...',
+  '..wwwww..',
+  '.wwwpwww.',
+  '.wwppwww.',
+  'wwwwwwbww',
+  'wwwwwbbbw',
+  'wpwwwwbww',
+  'wppwwwwww',
+  'wwwwwwwww',
+  '.wwwwwww.',
+  '..wwwww..',
+], { w: '#fff9db', p: '#f783ac', b: '#74c0fc' }), '#5c4a1f');
+
+// A juicy berry snack (7 x 8)
+export const BERRY = outlined(makeSprite([
+  '...gg..',
+  '..g....',
+  '.rrrrr.',
+  'rrwrrrr',
+  'rrrrrrr',
+  'rrrrrrr',
+  '.rrrrr.',
+  '..rrr..',
+], { r: '#ff3b5c', w: '#ffc9d3', g: '#2f9e44' }), '#5c0f1f');

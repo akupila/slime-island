@@ -1,10 +1,12 @@
 // An island you can walk around on: talk to characters, start challenges, and cross bridges to other islands.
 import { input } from '../input.js';
 import { playSound } from '../music.js';
-import { PLAYER, MEDAL, GEM, ITEMS, UNICORN, PINE, BUNNY, BUNNY_BROWN, DOG, DOG_SPOTTY, KITTEN, KITTEN_GREY, PIGEON, drawCharacter } from '../sprites.js';
+import { EGG, BERRY, PLAYER, MEDAL, GEM, ITEMS, UNICORN, PINE, BUNNY, BUNNY_BROWN, DOG, DOG_SPOTTY, KITTEN, KITTEN_GREY, PIGEON, drawCharacter } from '../sprites.js';
 import { TEAMS, captainTalk } from '../teams.js';
 import { HELPERS, helperTalk } from '../helpers.js';
 import { storyGoal } from '../story.js';
+import { darkness, isNight, drawNight, makeFireflies, fireflyAt, drawSkyIcon } from '../night.js';
+import { EGG_ISLAND, hasPet, hasEgg, createFollower, updateFollower, drawPet, takeEgg, updateEgg, hatchEgg, feedPet } from '../pet.js';
 import { VIEW, makeCanvas, pixelEllipse, drawText, drawSprite, drawShadow, seededRandom } from '../pixel.js';
 import { createDialog, updateDialog, drawDialog, createMenu, updateMenu, drawMenu } from '../dialog.js';
 import { ISLANDS, WORLD, MAP_W, MAP_H, CX, CY, drawClubhouse } from '../islands.js';
@@ -62,6 +64,9 @@ export function createIsland(game, island) {
   const onBridge = (x, y) => bridges.some((b) => onThisBridge(b, x, y));
   const secret = island.secret; // the unicorn grove
   let cake = null; // FUN MODE: a giant cake (placed when the map is drawn)
+  let eggSpot = null; // the glowing egg (only on one island, only at night!)
+  let berries = []; // snacks for your pet
+  let fireflies = []; // they come out at night
   const spots = island.spots || [];
   const doors = [...(island.doors || [])]; // buildings (and caves) you can walk into
   const people = [...(island.people || [])];
@@ -166,6 +171,20 @@ export function createIsland(game, island) {
       pixelEllipse(g, s.x, s.y, 22, 9, s.color);
     }
 
+    // Night things and pet snacks (placed last, so the older things stay where they were)
+    const walkable = (x, y) => [[0, 0], [10, 0], [-10, 0], [0, 10], [0, -10]].every(([ox, oy]) => !solids.some((s) => s(x + ox, y + oy)));
+    if (island.id === EGG_ISLAND) {
+      const e = freeSpot(50, walkable);
+      eggSpot = { x: Math.round(e.x), y: Math.round(e.y) };
+      keepClear.push({ x: eggSpot.x, y: eggSpot.y, r: 30 });
+    }
+    berries = Array.from({ length: 7 }, () => {
+      const b = freeSpot(30, walkable);
+      keepClear.push({ x: b.x, y: b.y, r: 30 });
+      return { x: Math.round(b.x), y: Math.round(b.y), back: 0 };
+    });
+    fireflies = makeFireflies(16, rand, freeSpot);
+
     // Wooden bridges going over the water to the next island (secret ones are drawn later, once they appear)
     for (const b of bridges) if (!b.secret) drawBridge(g, b);
     return c;
@@ -180,6 +199,7 @@ export function createIsland(game, island) {
 
   const start = bridges[0]?.land || { x: CX, y: CY };
   const blob = { x: start.x, y: start.y, facing: 1, moving: false, anim: 0, z: 0, vz: 0 };
+  const pet = createFollower(blob.x, blob.y); // your pet slime (or egg) hopping behind you
 
   // --- FUN MODE animals: a herd of unicorns and lots of bunnies, wandering around ---
   let herd = null, bunnies = null, confetti = null;
@@ -238,12 +258,19 @@ export function createIsland(game, island) {
       const u = herd.find((h) => Math.hypot(h.x - blob.x, h.y - blob.y) < 20);
       if (u) return { label: 'SPACE: RIDE UNICORN', herd: u };
     }
+    if (eggSpot && !game.pet && isNight(game.clock) && Math.hypot(eggSpot.x - blob.x, eggSpot.y - blob.y) < 18) return { label: 'SPACE: PICK UP GLOWING EGG', egg: true };
     const bridge = bridges.find((b) => onThisBridge(b, blob.x, blob.y)); // the bridge you're standing on
     if (bridge) return { label: `BRIDGE TO ${ISLANDS[bridge.to].name}` };
     return null;
   }
 
   function interact(thing) {
+    if (thing.egg) {
+      takeEgg(game);
+      Object.assign(pet, eggSpot);
+      dialog = createDialog('YOU', ['A warm, glowing EGG! Something is wiggling inside...', 'Carry it around with you and see what happens!']);
+      return;
+    }
     if (thing.door) {
       const locked = thing.door.locked?.(game);
       if (locked) {
@@ -307,9 +334,15 @@ export function createIsland(game, island) {
         blob.y = b.land.y + (b.dy ? 0 : 6);
         blob.facing = b.dx ? -b.dx : blob.facing;
       }
+      Object.assign(pet, { x: blob.x - blob.facing * 16, y: blob.y + 2 });
       leaving = false;
       dialog = null;
       menu = null;
+    },
+
+    // For testing: stand next to the glowing egg
+    goToEgg() {
+      if (eggSpot) Object.assign(blob, { x: eggSpot.x - 20, y: eggSpot.y + 4 });
     },
 
     // For testing: stand next to the cake (and eat it if giant = true)
@@ -348,6 +381,7 @@ export function createIsland(game, island) {
 
     update(dt) {
       time += dt;
+      game.clock += dt; // day and night
       if (menu && !menu.done) {
         updateMenu(menu, dt);
         return;
@@ -494,9 +528,30 @@ export function createIsland(game, island) {
         }
       }
 
+      // Your pet (or egg) follows you
+      if (hasPet(game) || hasEgg(game)) updateFollower(pet, blob, dt);
+      updateEgg(game, blob.moving, dt, () => hatchEgg(game,
+        (name, lines, onDone) => { dialog = createDialog(name, lines, onDone); },
+        (title, options, onPick) => { menu = createMenu(title, options, onPick); }));
+      // Berries: walk over one and your pet eats it (it grows back later)
+      if (hasPet(game)) {
+        for (const b of berries) {
+          if (time >= b.back && Math.hypot(b.x - blob.x, b.y - blob.y) < 12) {
+            b.back = time + 90;
+            game.toast(feedPet(game));
+          }
+        }
+      }
+      // The first night: a hint about the egg
+      if (!game.pet && !game.eggHint && isNight(game.clock)) {
+        game.eggHint = true;
+        game.toast('A GLOW ON TROPICAL ISLAND...');
+        game.save();
+      }
+
       const thing = nearbyThing();
       if (input.justPressed('Space')) {
-        if (thing && (thing.door || thing.person || thing.spot || thing.unicorn || thing.herd || thing.cake)) interact(thing);
+        if (thing && (thing.door || thing.person || thing.spot || thing.unicorn || thing.herd || thing.cake || thing.egg)) interact(thing);
         else if (game.riding && blob.z === 0) blob.vz = JUMP; // JUMP!
       }
     },
@@ -552,6 +607,22 @@ export function createIsland(game, island) {
         }
       }
 
+      const dark = darkness(game.clock);
+      // Berries for your pet
+      if (hasPet(game)) {
+        for (const b of berries) if (time >= b.back) drawSprite(ctx, BERRY, b.x, b.y + Math.round(Math.sin(time * 2 + b.x) * 1));
+      }
+      // The glowing egg, waiting on the ground (only at night!)
+      if (eggSpot && !game.pet && dark > 0.3) {
+        drawShadow(ctx, eggSpot.x, eggSpot.y, 10);
+        drawSprite(ctx, EGG, eggSpot.x, eggSpot.y);
+        if (Math.floor(time * 3) % 2 === 0) {
+          ctx.fillStyle = '#fff3bf';
+          ctx.fillRect(eggSpot.x + 6, eggSpot.y - 14, 2, 2);
+          ctx.fillRect(eggSpot.x - 7, eggSpot.y - 6, 1, 1);
+        }
+      }
+
       // Characters, sorted so the one lower on screen is drawn in front
       const drawList = [
         ...shownPeople().map((p) => ({
@@ -594,6 +665,7 @@ export function createIsland(game, island) {
         },
       ];
       if (game.funMode && cake) drawList.push({ y: cake.y, draw: () => drawCake(ctx, cake.x, cake.y, time) });
+      if (hasPet(game) || hasEgg(game)) drawList.push({ y: pet.y, draw: () => drawPet(ctx, game, pet, time) });
       // "WOOF!" "MEOW!" bubbles
       const WORDS = { bunny: 'BOING!', dog: 'WOOF!', kitten: 'MEOW!', pigeon: 'COO!', unicorn: 'NEIGH!' };
       const bubbles = [];
@@ -642,6 +714,21 @@ export function createIsland(game, island) {
       ctx.restore();
       if (island.animateScreen) island.animateScreen(ctx, time, VIEW);
 
+      // NIGHT: darkness, with lights around you, doors, sports pads, fireflies and the egg
+      if (dark > 0) {
+        const lights = [{ x: blob.x - camX, y: blob.y - 8 - camY, r: 60 }];
+        for (const d of doors) lights.push({ x: d.x - camX, y: d.y - 14 - camY, r: 36 });
+        for (const sp of spots) lights.push({ x: sp.x - camX, y: sp.y - camY, r: 38 });
+        for (const p of shownPeople()) lights.push({ x: p.x - camX, y: p.y - 8 - camY, r: 22 });
+        if (eggSpot && !game.pet) lights.push({ x: eggSpot.x - camX, y: eggSpot.y - 6 - camY, r: 34 });
+        const flies = fireflies.map((f) => fireflyAt(f, time)).filter((f) => f.on);
+        for (const f of flies) lights.push({ x: f.x - camX, y: f.y - camY, r: 12 });
+        drawNight(ctx, dark, lights);
+        // The fireflies themselves
+        ctx.fillStyle = `rgba(216, 245, 162, ${dark})`;
+        for (const f of flies) ctx.fillRect(f.x - camX, f.y - camY, 2, 2);
+      }
+
       // FUN MODE: confetti falling everywhere!
       if (game.funMode && confetti) {
         for (const c of confetti) {
@@ -665,6 +752,7 @@ export function createIsland(game, island) {
       }
       const goal = storyGoal(game);
       if (goal) drawText(ctx, goal, 6, 30, { color: '#ff922b' });
+      drawSkyIcon(ctx, VIEW.width - 52, 31, darkness(game.clock));
       ctx.drawImage(GEM, VIEW.width - 52, 18);
       drawText(ctx, `${Object.keys(game.gems).length}/${Object.keys(ISLANDS).length}`, VIEW.width - 42, 18, { color: '#99e9f2' });
       const count = Object.values(game.medals).filter(Boolean).length;
