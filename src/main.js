@@ -219,7 +219,9 @@ const game = {
     const back = this.scene;
     const vs = VS_GAMES[id];
     if (!vs) return;
+    this.twoPlayers = true; // (phones show two joysticks)
     this.scene = vs.create(this, () => {
+      this.twoPlayers = false;
       this.scene = back;
       playSong('island', ISLANDS[this.current].tempo);
     });
@@ -261,7 +263,7 @@ const game = {
       this.scene.arrive(from);
       playSong('island', ISLANDS[id].tempo);
       this.note(`visit:${id}`);
-    });
+    }, this.pet);
   },
 };
 
@@ -489,7 +491,7 @@ document.addEventListener('visibilitychange', () => {
 watchForUpdates();
 
 // Phones and tablets: on-screen joystick and buttons
-setupTouch({ showU: () => game.scene.island && (game.unicorn || game.funMode) });
+setupTouch({ showU: () => game.scene.island && (game.unicorn || game.funMode), twoPlayers: () => !!game.twoPlayers });
 // iPhones need a tap to turn on sound
 window.addEventListener('touchend', () => {
   startMusic();

@@ -37,11 +37,13 @@ body.touching #touch {
   display: block;
 }
 #stick,
+#stick2,
 #buttons {
   position: fixed;
   bottom: max(16px, env(safe-area-inset-bottom));
 }
-#stick {
+#stick,
+#stick2 {
   left: max(20px, env(safe-area-inset-left));
   width: 120px;
   height: 120px;
@@ -50,7 +52,7 @@ body.touching #touch {
   border: 3px solid rgba(255, 255, 255, 0.4);
   touch-action: none;
 }
-#knob {
+#touch .knob {
   position: absolute;
   left: 50%;
   top: 50%;
@@ -91,7 +93,7 @@ body.touching #touch {
 }
 
 /* Phone held upright: the game is a square at the top, big buttons underneath */
-body.upright #stick {
+body.upright .stick {
   width: 150px;
   height: 150px;
   bottom: max(40px, env(safe-area-inset-bottom));
@@ -122,4 +124,40 @@ body.upright #buttons #btn-a {
 body.upright #btn-full {
   top: auto;
   bottom: max(220px, env(safe-area-inset-bottom));
+}
+
+/* ---------- 2 players on one phone: a joystick for each player ---------- */
+#stick2 {
+  display: none;
+  left: auto;
+  right: max(20px, env(safe-area-inset-right));
+  border-color: rgba(255, 112, 192, 0.7);
+}
+#stick2 span {
+  position: absolute;
+  left: 50%;
+  top: -22px;
+  transform: translateX(-50%);
+  color: #ff70c0;
+  font: bold 14px "Trebuchet MS", Verdana, sans-serif;
+}
+body.two-players #stick2 {
+  display: block;
+}
+/* The A button moves to the middle (to start and finish games) */
+body.two-players #buttons {
+  right: 50%;
+  transform: translateX(50%);
+}
+body.two-players #btn-u {
+  display: none;
+}
+body.two-players #buttons #btn-a {
+  width: 60px;
+  height: 60px;
+  font-size: 14px;
+}
+body.upright.two-players .stick {
+  width: 120px;
+  height: 120px;
 }

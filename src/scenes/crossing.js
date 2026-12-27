@@ -2,11 +2,23 @@
 // You walk the same way as on the map: a bridge to the LEFT goes left, a bridge UP goes up.
 import { PLAYER, UNICORN, drawCharacter } from '../sprites.js';
 import { VIEW, drawText, drawSprite } from '../pixel.js';
+import { createFollower, drawPet } from '../pet.js';
 
-export function createCrossing(from, to, dir, riding, onArrive) {
+export function createCrossing(from, to, dir, riding, onArrive, pet = null) {
   let time = 0;
   const TRIP = riding ? 1.6 : 2.6; // the unicorn is faster!
   const sideways = dir === 'left' || dir === 'right';
+  // Your pet (or egg) comes along, rolling behind you
+  const buddy = createFollower(0, 0);
+  buddy.moving = true;
+  const petGame = { pet };
+  function drawBuddy(ctx, x, y) {
+    if (!pet) return;
+    const back = 18;
+    if (sideways) Object.assign(buddy, { x: x - (dir === 'left' ? -back : back), y, facing: dir === 'left' ? -1 : 1 });
+    else Object.assign(buddy, { x, y: y + (dir === 'up' ? back : -back), facing: 1 });
+    drawPet(ctx, petGame, buddy, time);
+  }
 
   // The sea, with little waves
   function sea(ctx, top) {
@@ -64,7 +76,9 @@ export function createCrossing(from, to, dir, riding, onArrive) {
     for (let x = 30; x < W - 30; x += 24) ctx.fillRect(x, 118, 2, 12);
     // Walk from one end to the other
     const p = time / TRIP;
-    you(ctx, left ? W - 30 - p * (W - 60) : 30 + p * (W - 60), 130, left);
+    const x = left ? W - 30 - p * (W - 60) : 30 + p * (W - 60);
+    drawBuddy(ctx, x, 130);
+    you(ctx, x, 130, left);
   }
 
   // Seen from above: the bridge goes up and down
@@ -97,12 +111,16 @@ export function createCrossing(from, to, dir, riding, onArrive) {
     }
     // Walk from one end to the other
     const p = time / TRIP;
-    you(ctx, W / 2, up ? H - 30 - p * (H - 60) : 40 + p * (H - 60), false);
+    const y = up ? H - 30 - p * (H - 60) : 40 + p * (H - 60);
+    drawBuddy(ctx, W / 2, y);
+    you(ctx, W / 2, y, false);
   }
 
   return {
     update(dt) {
       time += dt;
+      buddy.spin += ((sideways ? VIEW.width : VIEW.height) / TRIP) * dt / 6 * (dir === 'left' ? -1 : 1); // roll!
+      buddy.hop += dt * 14;
       if (time > TRIP) onArrive();
     },
     draw(ctx) {
