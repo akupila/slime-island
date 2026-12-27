@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<!-- Test: draws the pet at 6 moments while it rolls after you, then after it stops (bottom right). -->
+<html><body style="margin:0;background:#4f9e2b"><canvas id="c" width="240" height="60" style="width:960px;height:240px;image-rendering:pixelated"></canvas><script type="module">
+import { createFollower, updateFollower, drawPet } from '/src/pet.js';
+const ctx = document.getElementById('c').getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const game = { pet: { color: 'blue', name: 'BLOOP', fed: 30 } };
+const blob = { x: 0, y: 40, facing: 1 };
+const f = createFollower(0, 40);
+for (let frame = 0; frame < 6; frame++) {
+  for (let i = 0; i < 4; i++) { blob.x += 3; updateFollower(f, blob, 1 / 60); }
+  ctx.save(); ctx.translate(frame * 34 - f.x + 20, 0); drawPet(ctx, game, f, 0); ctx.restore();
+}
+for (let i = 0; i < 120; i++) updateFollower(f, blob, 1 / 60); // stand still: back upright
+ctx.save(); ctx.translate(220 - f.x, 0); drawPet(ctx, game, f, 0); ctx.restore();
+</script></body></html>

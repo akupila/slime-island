@@ -21,7 +21,7 @@ export const hasEgg = (game) => !!game.pet?.egg;
 
 // The pet hops along behind you
 export function createFollower(x, y) {
-  return { x, y, facing: 1, hop: 0, moving: false };
+  return { x, y, facing: 1, hop: 0, moving: false, spin: 0 };
 }
 export function updateFollower(f, blob, dt) {
   const tx = blob.x - blob.facing * 16, ty = blob.y + 2;
@@ -30,10 +30,16 @@ export function updateFollower(f, blob, dt) {
   f.moving = d > 4;
   if (f.moving) {
     const speed = Math.max(70, d * 4);
-    f.x += ((tx - f.x) / d) * Math.min(d, speed * dt);
-    f.y += ((ty - f.y) / d) * Math.min(d, speed * dt);
+    const step = Math.min(d, speed * dt);
+    f.x += ((tx - f.x) / d) * step;
+    f.y += ((ty - f.y) / d) * step;
     if (Math.abs(tx - f.x) > 2) f.facing = tx > f.x ? 1 : -1;
     f.hop += dt * 14;
+    f.spin += (step / 6) * f.facing; // ROLL like a ball (turns more the further it goes)
+  } else {
+    // Stopped: wobble back to standing up straight
+    const upright = Math.round(f.spin / (Math.PI * 2)) * Math.PI * 2;
+    f.spin += (upright - f.spin) * Math.min(1, dt * 8);
   }
 }
 
@@ -49,9 +55,17 @@ export function drawPet(ctx, game, f, time) {
   }
   if (!hasPet(game)) return;
   const s = STAGES[stageOf(game.pet.fed)].size;
-  const b = f.moving ? Math.abs(Math.sin(f.hop)) : (Math.sin(time * 4) + 1) / 8;
+  const sprite = PET_SPRITES[game.pet.color];
+  const w = Math.round(sprite.width * s), h = Math.round(sprite.height * s);
   drawShadow(ctx, f.x, f.y, Math.round(16 * s));
-  drawSprite(ctx, PET_SPRITES[game.pet.color], f.x, f.y - Math.round(b * 4 * s), { flip: f.facing < 0, scaleX: s * (1 + b * 0.12), scaleY: s * (1 - b * 0.12) });
+  // Spin around the middle of the slime while it rolls
+  const squish = f.moving ? 1 : 1 - ((Math.sin(time * 4) + 1) / 8) * 0.12;
+  ctx.save();
+  ctx.translate(Math.round(f.x), Math.round(f.y - h / 2));
+  ctx.rotate(f.spin);
+  if (f.facing < 0) ctx.scale(-1, 1);
+  ctx.drawImage(sprite, -w / 2, h / 2 - h * squish, w, h * squish);
+  ctx.restore();
 }
 
 // Picking up the egg
