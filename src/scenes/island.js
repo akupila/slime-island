@@ -7,7 +7,7 @@ import { HELPERS, helperTalk } from '../helpers.js';
 import { storyGoal } from '../story.js';
 import { darkness, isNight, drawNight, makeFireflies, fireflyAt, drawSkyIcon } from '../night.js';
 import { EGG_ISLAND, hasPet, hasEgg, createFollower, updateFollower, drawPet, takeEgg, updateEgg, hatchEgg, feedPet } from '../pet.js';
-import { VIEW, makeCanvas, pixelEllipse, drawText, drawSprite, drawShadow, seededRandom } from '../pixel.js';
+import { VIEW, textWidth, makeCanvas, pixelEllipse, drawText, drawSprite, drawShadow, seededRandom } from '../pixel.js';
 import { createDialog, updateDialog, drawDialog, createMenu, updateMenu, drawMenu } from '../dialog.js';
 import { ISLANDS, WORLD, MAP_W, MAP_H, CX, CY, drawClubhouse } from '../islands.js';
 
@@ -748,7 +748,11 @@ export function createIsland(game, island) {
         drawText(ctx, `TEAM ${t.name}`, 16, 18, { color: t.color });
       }
       if (game.funMode) {
-        'FUN MODE!'.split('').forEach((ch, i) => drawText(ctx, ch, 6 + i * 8, 42, { color: RAINBOW[(i + Math.floor(time * 8)) % 6] }));
+        let fx = 6;
+        'FUN MODE!'.split('').forEach((ch, i) => {
+          drawText(ctx, ch, fx, 42, { color: RAINBOW[(i + Math.floor(time * 8)) % 6] });
+          fx += textWidth(ctx, ch);
+        });
       }
       const goal = storyGoal(game);
       if (goal) drawText(ctx, goal, 6, 30, { color: '#ff922b' });

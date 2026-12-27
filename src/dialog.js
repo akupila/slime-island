@@ -1,6 +1,6 @@
 // Speech boxes, like in an RPG. Press SPACE to go to the next line.
 import { input } from './input.js';
-import { drawText, VIEW } from './pixel.js';
+import { drawText, textWidth, VIEW } from './pixel.js';
 
 // DEV MODE: one press skips the whole talk, so you don't have to read it
 let skipText = false;
@@ -65,7 +65,7 @@ export function drawDialog(ctx, d) {
   ctx.fillRect(x + 3, y + 3, w - 6, h - 6);
 
   // Name tag
-  const tagW = d.speaker.length * 8 + 10;
+  const tagW = Math.ceil(textWidth(ctx, d.speaker)) + 10;
   ctx.fillStyle = '#fff';
   ctx.fillRect(x + 8, y - 8, tagW + 2, 14);
   ctx.fillStyle = '#ff004d';

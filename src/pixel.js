@@ -57,17 +57,27 @@ export function drawShadow(ctx, x, y, w) {
 
 // Pixel-font text. size should be 8 or 16 to stay crisp.
 export function drawText(ctx, text, x, y, { color = '#fff', align = 'left', size = 8, outline = true } = {}) {
-  ctx.font = `${size}px "Press Start 2P"`;
+  // Smooth, sharp letters (the pictures stay pixel art) with a soft dark outline
+  ctx.font = textFont(size);
   ctx.textAlign = align;
   ctx.textBaseline = 'top';
   x = Math.round(x);
   y = Math.round(y);
   if (outline) {
-    ctx.fillStyle = '#000';
-    for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) ctx.fillText(text, x + ox, y + oy);
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+    ctx.strokeText(text, x, y - 1);
   }
   ctx.fillStyle = color;
-  ctx.fillText(text, x, y);
+  ctx.fillText(text, x, y - 1);
+}
+const textFont = (size) => `bold ${Math.round(size * 1.3)}px "Trebuchet MS", "Arial Rounded MT Bold", Verdana, sans-serif`;
+
+// How wide is this text?
+export function textWidth(ctx, text, size = 8) {
+  ctx.font = textFont(size);
+  return ctx.measureText(text).width;
 }
 
 // Random numbers that come out the same every time (so the island looks the same on every reload).
